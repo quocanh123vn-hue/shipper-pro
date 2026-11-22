@@ -39,7 +39,7 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="icon-192.png">
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 antialiased min-h-screen flex flex-col pb-32 transition-colors duration-300">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 antialiased min-h-screen flex flex-col pb-60 transition-colors duration-300">
 
 <!-- Header -->
 <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-700 sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
@@ -207,7 +207,7 @@
 </main>
 
 <!-- Navigation, Stats & Modals -->
-<div class="fixed bottom-20 left-3 right-3 max-w-md mx-auto z-40 bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md rounded-2xl p-3 flex justify-between text-white shadow-xl transition-all">
+<div id="stats-bar" class="fixed bottom-20 left-3 right-3 max-w-md mx-auto z-40 bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md rounded-2xl p-3 flex justify-between text-white shadow-xl transition-all">
     <div class="text-center flex-1 border-r border-slate-800"><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hàng</p><p id="st-amt" class="text-sm font-black mt-0.5">0k</p></div>
     <div class="text-center flex-1 border-r border-slate-800 bg-amber-500/10 rounded-lg"><p class="text-[10px] font-black text-amber-400 uppercase tracking-wider">💰 Ship</p><p id="st-ship" class="text-lg font-black text-amber-400 mt-0.5">0k</p></div>
     <div class="text-center flex-1"><p class="text-[10px] font-bold text-red-400 uppercase tracking-wider">Nợ Quán</p><p id="st-debt" class="text-sm font-black mt-0.5">0k</p></div>
@@ -471,6 +471,11 @@ function showUndoToast(icon, message, undoFn){
 const UI = {
     switchTab: t => {
         State.currentTab = t;
+        // Ẩn thanh thống kê khi tạo/sửa đơn để không che nút Lưu
+        const sb = document.getElementById('stats-bar');
+        if (sb) sb.classList.toggle('hidden', t === 'form');
+        document.body.classList.toggle('pb-32', t === 'form');
+        document.body.classList.toggle('pb-60', t !== 'form');
         els.tabs.forEach(el => el.classList.toggle('hidden', el.id !== `tab-${t}`));
         els.navBtns.forEach(btn => {
             const isAct = btn.dataset.tab === t;
