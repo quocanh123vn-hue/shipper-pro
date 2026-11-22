@@ -125,8 +125,12 @@
             <div>
                 <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-camera"></i> Ảnh hóa đơn</label>
                 <div class="flex gap-3">
+                    <label class="flex-1 flex justify-center items-center gap-2 px-4 py-3 rounded-xl border border-dashed border-orange-400 dark:border-orange-500 bg-white dark:bg-slate-800 cursor-pointer text-xs font-semibold text-orange-600 dark:text-orange-400">
+                        <i class="fa-solid fa-camera text-base"></i> <span>Chụp ảnh</span>
+                        <input type="file" id="form-photo-cam" accept="image/*" capture="environment" class="hidden">
+                    </label>
                     <label class="flex-1 flex justify-center items-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        <i class="fa-solid fa-cloud-arrow-up text-base"></i> <span id="photo-status">Chọn / Chụp Ảnh</span>
+                        <i class="fa-solid fa-image text-base"></i> <span id="photo-status">Thư viện</span>
                         <input type="file" id="form-photo" accept="image/*" class="hidden">
                     </label>
                     <button type="button" id="ocr-btn" class="hidden px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold"><i class="fa-solid fa-circle-notch animate-spin text-orange-600"></i> Quét...</button>
@@ -183,7 +187,7 @@
         <div class="bg-slate-100 dark:bg-slate-800/50 p-2 rounded-xl space-y-2">
             <div class="grid grid-cols-2 gap-2">
                 <button id="btn-export" class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1"><i class="fa-solid fa-file-excel text-emerald-600"></i> Xuất CSV</button>
-                <label class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-file-import text-indigo-600"></i> Nhập CSV<input type="file" id="inp-import" accept=".csv" class="hidden"></label>
+                <label class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-file-import text-indigo-600"></i> Nhập CSV<input type="file" id="inp-import" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain,application/octet-stream" class="hidden"></label>
             </div>
             <button id="btn-clean-dup" class="w-full py-2 rounded-lg border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-solid fa-broom"></i> Lọc & Xóa Đơn Bị Trùng</button>
             <button id="btn-clear" class="w-full py-2 rounded-lg border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-regular fa-trash-can"></i> Xóa Tất Cả Dữ Liệu</button>
@@ -637,7 +641,7 @@ const initOCR = async () => {
 };
 
 // --- 9. EVENT LISTENERS ---
-$('form-photo').addEventListener('change', e => {
+const onPhotoPicked = e => {
     const file = e.target.files[0]; if(!file) return;
     $('photo-status').textContent = "Đang nén ảnh...";
     const img = new Image();
@@ -659,8 +663,10 @@ $('form-photo').addEventListener('change', e => {
         }, 'image/webp', 0.8);
     };
     img.src = URL.createObjectURL(file);
-});
-$('btn-del-photo').onclick = () => { State.base64Photo=""; $('form-photo').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Chọn / Chụp Ảnh"; };
+};
+$('form-photo').addEventListener('change', onPhotoPicked);
+$('form-photo-cam').addEventListener('change', onPhotoPicked);
+$('btn-del-photo').onclick = () => { State.base64Photo=""; $('form-photo').value=""; $('form-photo-cam').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; };
 
 const handleTableAction = async (e,isHist)=>{
     const tr = e.target.closest('tr'); if(!tr) return;
@@ -780,7 +786,7 @@ $('md-chk-paid').onchange = async () => {
 els.todayTable.addEventListener('click', e => handleTableAction(e, false)); 
 els.histTable.addEventListener('click', e => handleTableAction(e, true));
 
-const resetForm = () => { els.form.reset(); State.editId=null; State.base64Photo=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Chọn / Chụp Ảnh"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; els.total.value='0'; updateCheckboxStyle(); };
+const resetForm = () => { els.form.reset(); State.editId=null; State.base64Photo=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; els.total.value='0'; updateCheckboxStyle(); };
 $('btn-cancel').onclick = resetForm;
 els.notes.addEventListener('input', Utils.debounce(UI.renderPhoneBtns, 500));
 els.address.addEventListener("input", function(){
@@ -889,9 +895,28 @@ $('btn-export').onclick = () => {
     }).forEach(o => { 
         csv += `"${o.id}","${o.date}","${o.time}","${(o.address||"").replace(/"/g, '""')}",${o.amount},${o.ship},${o.paid},${o.debt},"${(o.notes||"").replace(/"/g, '""').replace(/\r?\n/g, ' ')}"\r\n`; 
     });
+    const fileName = `ShipperPro_Backup_${Utils.formatDate()}.csv`;
+    const cap = window.Capacitor;
+    if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+        (async () => {
+            try {
+                const saved = await cap.Plugins.Filesystem.writeFile({
+                    path: fileName, data: csv, directory: 'CACHE', encoding: 'utf8'
+                });
+                await cap.Plugins.Share.share({
+                    title: 'Sao lưu Shipper Pro', url: saved.uri, dialogTitle: 'Lưu / gửi file sao lưu'
+                });
+                Utils.toast("Đã xuất CSV");
+            } catch (err) {
+                console.error(err);
+                Utils.toast("Xuất CSV thất bại");
+            }
+        })();
+        return;
+    }
     const link = document.createElement("a"); 
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); 
-    link.download = `ShipperPro_Backup_${Utils.formatDate()}.csv`; 
+    link.download = fileName; 
     link.click(); 
     Utils.toast("Đã xuất CSV");
 };
@@ -994,7 +1019,7 @@ $('inp-import').onchange = async (e) => {
         Utils.toast(`Đã import ${count} đơn (Đã chống trùng)`);
     } catch (err) {
         console.error(err);
-        Utils.toast("Import thất bại");
+        Utils.toast("Import thất bại: " + (err && err.message ? err.message : "lỗi đọc file"));
     }
     e.target.value = "";
 };
