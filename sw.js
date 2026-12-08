@@ -1,5 +1,5 @@
 // Tăng số phiên bản khi sửa app để điện thoại tải bản mới
-const VERSION = 'shipper-pro-v10';
+const VERSION = 'shipper-pro-v11';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
