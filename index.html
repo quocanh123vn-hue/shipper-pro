@@ -85,7 +85,7 @@
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase">
-                            <th class="py-3 px-2 w-12 text-center">Giờ</th><th class="py-3 px-1.5">Địa chỉ</th><th class="py-3 px-1.5 text-right">Hàng</th><th class="py-3 px-1.5 text-right text-orange-500">SHIP</th><th class="py-3 px-1.5 text-right text-indigo-500">TỔNG</th><th class="py-3 px-1.5 text-center w-12">Thu</th><th class="py-3 px-1.5 text-center w-8">Sửa</th>
+                            <th class="py-3 px-2 w-12 text-center">Giờ</th><th class="py-3 px-1.5">Quán</th><th class="py-3 px-1.5 text-right">Hàng</th><th class="py-3 px-1.5 text-right text-orange-500">SHIP</th><th class="py-3 px-1.5 text-right text-indigo-500">TỔNG</th><th class="py-3 px-1.5 text-center w-12">Thu</th><th class="py-3 px-1.5 text-center w-8">Sửa</th>
                         </tr>
                     </thead>
                     <tbody id="today-table-body" class="divide-y divide-slate-50 dark:divide-slate-700/50 font-semibold"></tbody>
@@ -100,8 +100,8 @@
         <div class="px-1"><h2 class="text-base font-bold" id="form-title">Tạo Đơn Hàng Mới</h2></div>
         <form id="order-form" class="space-y-4" onsubmit="event.preventDefault();">
             <div class="relative">
-                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-location-dot"></i> Địa chỉ giao hàng</label>
-                <input type="text" id="form-address" required autocomplete="off" placeholder="Ví dụ: 18 Minh Khai..." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-orange-500">
+                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-store"></i> Tên quán</label>
+                <input type="text" id="form-address" required autocomplete="off" placeholder="Ví dụ: Cơm Anh Tuấn..." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-orange-500">
                 <div id="address-suggest" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-56 overflow-y-auto z-50"></div>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -122,6 +122,15 @@
                 <label id="lbl-paid" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer font-bold text-xs"><input type="checkbox" id="form-paid" class="w-4 h-4 rounded text-emerald-600 focus:ring-0 cursor-pointer"> Khách đã trả</label>
                 <label id="lbl-debt" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer font-bold text-xs"><input type="checkbox" id="form-debt" class="w-4 h-4 rounded text-red-600 focus:ring-0 cursor-pointer"> Đang nợ quán</label>
             </div>
+            <div id="form-payment-wrap" class="hidden -mt-2"><label class="text-[11px] text-slate-500 font-bold">Hình thức nhận tiền</label><select id="form-payment-method" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></div>
+            <div class="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/10 p-3 space-y-2">
+                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" id="form-multi-customer" class="w-4 h-4 rounded text-orange-600"> Lấy thêm khách cùng quán</label>
+                <div id="multi-customer-panel" class="hidden space-y-2">
+                    <p class="text-[11px] text-slate-500">Giữ nguyên tên quán. Mỗi khách có tiền hàng, tiền ship và địa chỉ/ghi chú riêng.</p>
+                    <div id="extra-customers" class="space-y-2"></div>
+                    <button type="button" id="btn-add-customer" class="w-full py-2 rounded-lg border border-dashed border-orange-400 text-orange-600 dark:text-orange-400 text-xs font-bold"><i class="fa-solid fa-plus"></i> Thêm khách tiếp theo</button>
+                </div>
+            </div>
             <div>
                 <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-camera"></i> Ảnh hóa đơn</label>
                 <div class="flex gap-3">
@@ -141,9 +150,10 @@
                 </div>
             </div>
             <div>
-                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-comment-dots"></i> Ghi chú & SĐT</label>
-                <textarea id="form-notes" rows="2" placeholder="Nhập ghi chú..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-orange-500 text-sm"></textarea>
+                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-location-dot"></i> Địa chỉ giao hàng / Ghi chú / SĐT</label>
+                <textarea id="form-notes" rows="2" placeholder="Địa chỉ giao khách, ghi chú, số điện thoại..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-orange-500 text-sm"></textarea>
                 <div id="phone-actions" class="flex flex-col gap-2 mt-2"></div>
+                <div id="customer-alert" class="hidden mt-2 rounded-xl border p-3 text-xs space-y-2"></div>
             </div>
             <div class="flex gap-3 pt-2">
                 <button type="button" id="btn-cancel" class="hidden flex-1 py-3.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm">Hủy Sửa</button>
@@ -174,11 +184,12 @@
             </div>
         </div>
         <div class="space-y-2">
-            <div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i><input type="text" id="inp-search" placeholder="Tìm kiếm địa chỉ, ghi chú..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-slate-400"></div>
+            <div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i><input type="text" id="inp-search" placeholder="Tìm quán, địa chỉ giao, SĐT..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-slate-400"></div>
             <div class="flex gap-2">
                 <div class="relative flex-1"><i class="fa-solid fa-calendar absolute left-3 top-3 text-slate-400 text-xs"></i><input type="date" id="inp-date" class="w-full pl-8 pr-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none"></div>
                 <button id="btn-all-date" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300">Tất cả</button>
             </div>
+            <button id="btn-customer-book" class="w-full py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><i class="fa-solid fa-address-book"></i> Sổ khách quen & cảnh báo</button>
             <div class="grid grid-cols-2 gap-2">
                 <button id="filter-debt" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-exclamation text-red-500"></i> Đơn nợ quán</button>
                 <button id="filter-unpaid" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-dollar-to-slot text-emerald-500"></i> Khách chưa trả</button>
@@ -189,6 +200,10 @@
                 <button id="btn-export" class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1"><i class="fa-solid fa-file-excel text-emerald-600"></i> Xuất CSV</button>
                 <label class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-file-import text-indigo-600"></i> Nhập CSV<input type="file" id="inp-import" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain,application/octet-stream" class="hidden"></label>
             </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-backup-json" class="py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><i class="fa-solid fa-database"></i> Backup JSON</button>
+                <label class="py-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold text-center cursor-pointer"><i class="fa-solid fa-rotate-left"></i> Khôi phục JSON<input id="inp-restore-json" type="file" accept=".json,application/json" class="hidden"></label>
+            </div>
             <button id="btn-clean-dup" class="w-full py-2 rounded-lg border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-solid fa-broom"></i> Lọc & Xóa Đơn Bị Trùng</button>
             <button id="btn-clear" class="w-full py-2 rounded-lg border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-regular fa-trash-can"></i> Xóa Tất Cả Dữ Liệu</button>
         </div>
@@ -196,7 +211,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
             <div class="overflow-x-auto hide-scrollbar">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead><tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase"><th class="py-3 px-2 w-14 text-center">Time</th><th class="py-3 px-1.5">Địa chỉ</th><th class="py-3 px-1.5 text-right">Hàng</th><th class="py-3 px-1.5 text-right text-orange-500">SHIP</th><th class="py-3 px-1.5 text-right text-indigo-500">TỔNG</th><th class="py-3 px-1.5 text-center w-12">Thu</th><th class="py-3 px-1.5 text-center w-8">Sửa</th><th class="py-3 px-1.5 text-center w-8">Xóa</th></tr></thead>
+                    <thead><tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase"><th class="py-3 px-2 w-14 text-center">Time</th><th class="py-3 px-1.5">Quán</th><th class="py-3 px-1.5 text-right">Hàng</th><th class="py-3 px-1.5 text-right text-orange-500">SHIP</th><th class="py-3 px-1.5 text-right text-indigo-500">TỔNG</th><th class="py-3 px-1.5 text-center w-12">Thu</th><th class="py-3 px-1.5 text-center w-8">Sửa</th><th class="py-3 px-1.5 text-center w-8">Xóa</th></tr></thead>
                     <tbody id="history-table-body" class="divide-y divide-slate-50 dark:divide-slate-700/50 font-semibold"></tbody>
                 </table>
             </div>
@@ -235,9 +250,13 @@
             <button id="btn-md-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex justify-center items-center"><i class="fa-solid fa-xmark text-slate-500"></i></button>
         </div>
         <div class="text-sm font-medium space-y-2.5">
-            <p class="flex items-start gap-1.5"><span class="text-slate-400 shrink-0 w-20">Địa chỉ:</span><strong id="md-addr" class="font-bold"></strong></p>
+            <p class="flex items-start gap-1.5"><span class="text-slate-400 shrink-0 w-20">Quán:</span><strong id="md-addr" class="font-bold"></strong></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền hàng:</span><strong id="md-amt" class="font-bold"></strong></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền Ship:</span><strong id="md-ship" class="font-black text-orange-500"></strong></p>
+            <div class="rounded-xl bg-orange-50 dark:bg-orange-950/20 p-2 space-y-2">
+                <label class="flex items-center gap-2 text-xs font-bold text-orange-700 dark:text-orange-300"><input type="checkbox" id="md-tip-enabled" class="w-4 h-4 rounded text-orange-600"> Có tiền tip</label>
+                <input id="md-tip-amount" type="number" min="0" step="1" placeholder="Nhập tiền tip (k)" class="hidden w-full px-3 py-2 rounded-lg border border-orange-200 dark:border-orange-900 bg-white dark:bg-slate-900 text-right font-bold">
+            </div>
             <div class="flex items-center gap-1.5 bg-indigo-50/50 dark:bg-indigo-950/30 p-2 rounded-xl border border-indigo-100/50 dark:border-indigo-900/30">
                 <span class="text-indigo-600 dark:text-indigo-400 shrink-0 w-20 font-bold">Tổng thu:</span>
                 <strong id="md-total" class="text-indigo-700 dark:text-indigo-400 text-base font-black"></strong>
@@ -249,9 +268,13 @@
                     <span>Đã thu tiền</span>
                 </label>
             </p>
+            <div id="md-payment-method-wrap" class="hidden pl-20 -mt-1">
+                <select id="md-payment-method" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+            </div>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Nợ quán:</span><span id="md-st-debt"></span></p>
+            <div id="md-customers" class="space-y-2"></div>
             <div class="mt-2">
-                <div class="text-slate-400 text-xs font-bold uppercase mb-1">Ghi chú</div>
+                <div class="text-slate-400 text-xs font-bold uppercase mb-1">Địa chỉ giao hàng / Ghi chú</div>
                 <div id="md-note" class="bg-amber-50 dark:bg-slate-700 border border-amber-200 dark:border-slate-600 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-100 whitespace-pre-wrap"></div>
             </div>
             <div class="flex items-stretch gap-2 mt-2">
@@ -274,9 +297,10 @@
 <div id="modal-qr" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
     <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 flex flex-col items-center w-full max-w-sm border border-slate-200 dark:border-slate-700">
         <div class="w-full flex justify-between items-center mb-2 border-b dark:border-slate-700 pb-2"><h4 class="font-bold">Mã QR Thanh Toán</h4><button id="btn-qr-close" class="w-7 h-7 bg-slate-100 dark:bg-slate-700 rounded-full flex justify-center items-center"><i class="fa-solid fa-xmark"></i></button></div>
-        <div class="bg-white p-3 rounded-xl w-full flex justify-center"><img id="qr-img" class="w-full max-w-[280px] aspect-square object-contain"></div>
+        <div class="bg-white p-3 rounded-xl w-full flex justify-center"><img id="qr-img" class="w-full max-w-[280px] aspect-square object-contain"></div><button id="btn-qr-share" class="mt-3 w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"><i class="fa-solid fa-share-nodes"></i> Chia sẻ ảnh QR</button>
     </div>
 </div>
+<div id="modal-customer-book" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all"><div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700"><div class="flex justify-between items-center mb-3"><h3 class="font-bold">Sổ khách quen</h3><button id="btn-customer-book-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div><input id="customer-book-search" placeholder="Tìm SĐT / nhãn khách..." class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm mb-2"><div id="customer-book-list" class="overflow-y-auto max-h-[65vh] space-y-2"></div></div></div>
 <div id="modal-zoom" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200"><img id="zoom-img" class="max-w-full max-h-full object-contain rounded"><button id="btn-zoom-close" class="absolute top-4 right-4 text-white text-3xl"><i class="fa-solid fa-xmark"></i></button></div>
 <div id="toast-container" class="fixed bottom-24 left-3 right-3 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -311,17 +335,18 @@ const BANKS = [
     ["HSBC","HSBC"],["SCVN","Standard Chartered"],["UOB","UOB"],["PBVN","Public Bank"],["CIMB","CIMB"],
     ["IVB","Indovina Bank"],["HLBVN","Hong Leong Bank"],["KBHCM","Kookmin Bank HCM"],["KBHN","Kookmin Bank HN"],["NHB","Nonghyup Bank"]
 ];
-const REGEX = { phone: /(0|\+84)\d{8,9}/g, space: /\s+/g, calc: /[^0-9+\-*/.]/g, dot: /\./g };
+const REGEX = { phone: /(?:0|\+84)(?:[ .-]?\d){8,9}/g, space: /\s+/g, calc: /[^0-9+\-*/.]/g, dot: /\./g };
 
 // --- 2. UTILS ---
 const Utils = {
+    escapeHTML: value => String(value ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])),
     formatMoney: num => (parseFloat(num) || 0).toLocaleString('vi-VN'),
     parseMoney: str => parseFloat(String(str).replace(REGEX.dot, '')) || 0,
     formatDate: (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
     debounce: (func, wait) => { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => func(...args), wait); }; },
     extractPhones: text => {
         if (!text) return [];
-        const phones = [...new Set(text.replace(REGEX.space, '').match(REGEX.phone) || [])];
+        const phones = [...new Set((text.match(REGEX.phone) || []).map(x => x.replace(/[ .-]/g, '').replace(/^\+84/, '0')))];
         return phones.length ? [phones[phones.length - 1]] : [];
     },
     getNetwork: phone => {
@@ -340,7 +365,7 @@ const Utils = {
     toast: msg => {
         const t = document.createElement('div');
         t.className = "bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300 transform -translate-y-4 opacity-0";
-        t.innerHTML = `<span>${msg}</span>`; $('toast-container').appendChild(t);
+        t.textContent = String(msg); $('toast-container').appendChild(t);
         requestAnimationFrame(() => t.classList.remove('-translate-y-4', 'opacity-0'));
         setTimeout(() => { t.classList.add('-translate-y-4', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 2000);
     }
@@ -360,10 +385,12 @@ const els = {
 const DB = {
     db: null,
     init: () => new Promise((resolve, reject) => {
-        const req = indexedDB.open("ShipperProDB", 2);
+        const req = indexedDB.open("ShipperProDB", 4);
         req.onupgradeneeded = e => {
             const db = e.target.result;
             if (!db.objectStoreNames.contains('orders')) db.createObjectStore('orders', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('receipts')) db.createObjectStore('receipts', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('customers')) db.createObjectStore('customers', { keyPath: 'id' });
         };
         req.onsuccess = e => { DB.db = e.target.result; resolve(); };
         req.onerror = e => reject(e.target.error);
@@ -380,6 +407,14 @@ const DB = {
             tx.objectStore("orders").put(order);
         });
     },
+    getAllCustomers(){return new Promise(resolve=>{const req=DB.db.transaction('customers').objectStore('customers').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});},
+    getCustomer(id){return new Promise(resolve=>{const req=DB.db.transaction('customers').objectStore('customers').get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);});},
+    putCustomer(customer){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').put(customer);});},
+    clearCustomers(){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').clear();});},
+    putReceipt(id, data){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').put({id,data});}); },
+    getReceipt(id){ return new Promise(resolve=>{const req=DB.db.transaction('receipts').objectStore('receipts').get(id);req.onsuccess=()=>resolve(req.result?.data||'');req.onerror=()=>resolve('');}); },
+    getAllReceipts(){ return new Promise(resolve=>{const req=DB.db.transaction('receipts').objectStore('receipts').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);}); },
+    clearReceipts(){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').clear();}); },
     delete(id){
         return new Promise((resolve,reject)=>{
             const tx=DB.db.transaction("orders","readwrite");
@@ -407,6 +442,7 @@ const State = {
     filterDebt: false,
     filterUnpaid: false,
     base64Photo: "",
+    photoRemoved: false,
     editId: null,
     historyPage: 1,
     ITEMS_PER_PAGE: 20,
@@ -415,6 +451,24 @@ const State = {
     undoToast: null,
     currentDetailId: null
 };
+
+function shopKey(value){return String(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
+function customerList(order) {
+    if (Array.isArray(order.customers) && order.customers.length) return order.customers;
+    return [{ amount: Number(order.amount)||0, ship: Number(order.ship)||0, tip: Number(order.tip)||0, notes: order.notes||'', paid: !!order.paid, debt: !!order.debt, paymentMethod: order.paymentMethod||'' }];
+}
+function refreshGroupTotals(order) {
+    const cs = customerList(order);
+    order.customers = cs;
+    order.amount = cs.reduce((n,c)=>n+(Number(c.amount)||0),0);
+    order.ship = cs.reduce((n,c)=>n+(Number(c.ship)||0)+(Number(c.tip)||0),0);
+    order.tip = cs.reduce((n,c)=>n+(Number(c.tip)||0),0);
+    order.paid = cs.every(c=>!!c.paid);
+    order.debt = cs.some(c=>!!c.debt);
+    return order;
+}
+function displayedShip(order) { return Array.isArray(order.customers) ? order.customers.reduce((n,c)=>n+(Number(c.ship)||0)+(Number(c.tip)||0),0) : (Number(order.ship)||0)+(Number(order.tip)||0); }
+function groupNotes(order) { return customerList(order).map((c,i)=>`Khách ${i+1}: ${c.notes||'Không có ghi chú'}`).join('\n'); }
 
 function sortOrders() {
     State.orders.sort((a, b) => {
@@ -493,15 +547,16 @@ const UI = {
     },
     buildRow: (o, isHist) => {
         const tr = document.createElement('tr'); 
-        const total = o.amount + o.ship;
+        const shipValue = displayedShip(o);
+        const total = o.amount + shipValue;
         const bg = o.debt ? "bg-red-200 dark:bg-red-900/50 border-l-4 border-l-red-800 border-b-red-300" : "hover:bg-slate-50 dark:hover:bg-slate-800/30 border-b border-slate-100 dark:border-slate-700/40";
         tr.className = `${bg} cursor-pointer transition-colors text-xs select-none`;
         tr.dataset.id = o.id;
         tr.innerHTML = `
-            <td class="py-3 px-2 text-center text-slate-400 leading-tight">${o.time}${isHist?`<br><span class="text-[9px] opacity-70">${o.date.slice(5)}</span>`:''}</td>
-            <td class="py-3 px-1.5 font-bold truncate max-w-[110px] dark:text-white">${o.address}</td>
+            <td class="py-3 px-2 text-center text-slate-400 leading-tight">${Utils.escapeHTML(o.time)}${isHist?`<br><span class="text-[9px] opacity-70">${Utils.escapeHTML(String(o.date||'').slice(5))}</span>`:''}</td>
+            <td class="py-3 px-1.5 font-bold truncate max-w-[110px] dark:text-white">${Utils.escapeHTML(o.address)}${Array.isArray(o.customers)&&o.customers.length>1?` <span class="text-[9px] text-orange-600">(${o.customers.length} khách)</span>`:""}</td>
             <td class="py-3 px-1.5 text-right font-medium dark:text-slate-300">${o.amount||'-'}</td>
-            <td class="py-3 px-1.5 text-right font-black text-orange-600 bg-orange-50/30 dark:bg-orange-950/10">${o.ship||'-'}</td>
+            <td class="py-3 px-1.5 text-right font-black text-orange-600 bg-orange-50/30 dark:bg-orange-950/10">${shipValue||'-'}</td>
             <td class="py-3 px-1.5 text-right font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50/10 dark:bg-indigo-950/5">${total||'-'}</td>
             <td class="py-3 px-1.5 text-center action-paid"><input type="checkbox" ${o.paid?'checked':''} class="pointer-events-none w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-600"></td>
             <td class="py-3 px-1.5 text-center action-edit"><i class="fa-regular fa-pen-to-square text-slate-400 p-2 hover:text-orange-500 pointer-events-none"></i></td>
@@ -511,7 +566,7 @@ const UI = {
     },
     updateStats: (list) => {
         let amt = 0, ship = 0, debt = 0;
-        for(let i = 0, len = list.length; i < len; i++){ amt += list[i].amount; ship += list[i].ship; if(list[i].debt) debt += list[i].amount; }
+        for(let i = 0, len = list.length; i < len; i++){ amt += list[i].amount; ship += displayedShip(list[i]); if(list[i].debt) debt += Array.isArray(list[i].customers) ? list[i].customers.filter(c=>c.debt).reduce((n,c)=>n+(Number(c.amount)||0),0) : list[i].amount; }
         els.stAmt.textContent = Utils.formatMoney(amt) + 'k';
         els.stShip.textContent = Utils.formatMoney(ship) + 'k';
         els.stDebt.textContent = Utils.formatMoney(debt) + 'k';
@@ -570,14 +625,14 @@ const Logic = {
         if(reset) {
             let list = State.orders;
             const q = $('inp-search').value.toLowerCase().trim(), d = $('inp-date').value;
-            if(q) list = list.filter(o => (o.address||"").toLowerCase().includes(q) || (o.notes||"").toLowerCase().includes(q));
+            if(q) list = list.filter(o => (o.address||"").toLowerCase().includes(q) || groupNotes(o).toLowerCase().includes(q) || Utils.extractPhones(groupNotes(o)).some(p=>p.includes(q.replace(/[ .-]/g,""))));
             if(d) list = list.filter(o => o.date === d);
             if(State.filterDebt) list = list.filter(o => o.debt);
             if(State.filterUnpaid) list = list.filter(o => !o.paid);
             State.filteredCache = list; State.historyPage = 1; 
             els.histTable.innerHTML='';
             $('history-empty').classList.toggle('hidden', list.length>0);
-            UI.updateStats(list);
+            if(State.currentTab==='history') UI.updateStats(list);
         }
         const start = (State.historyPage - 1) * State.ITEMS_PER_PAGE;
         const chunk = State.filteredCache.slice(start, start + State.ITEMS_PER_PAGE);
@@ -609,7 +664,7 @@ const Logic = {
                 const timeParts = o.time.split(':'); 
                 d = new Date(parts[0], parts[1]-1, parts[2], timeParts[0], timeParts[1]);
             }
-            const value = o.ship; 
+            const value = displayedShip(o); 
             const dateStr = o.date;
 
             if (d >= startOfWeek && d <= endOfWeek) {
@@ -642,7 +697,7 @@ let ocrWorker = null;
 const initOCR = async () => {
     if(ocrWorker) return;
     $('ocr-btn').classList.remove('hidden'); $('ocr-btn').innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Khởi tạo...';
-    try { ocrWorker = await Tesseract.createWorker('eng'); await ocrWorker.setParameters({ tessedit_pageseg_mode: '3' }); } catch(e) {}
+    try { ocrWorker = await Tesseract.createWorker('vie+eng'); await ocrWorker.setParameters({ tessedit_pageseg_mode: '3' }); } catch(e) {}
 };
 
 // --- 9. EVENT LISTENERS ---
@@ -654,7 +709,7 @@ const onPhotoPicked = e => {
         const cvs = document.createElement('canvas'), ctx = cvs.getContext('2d');
         let w = img.width, h = img.height; if(w > 800) { h = (800/w)*h; w = 800; }
         cvs.width = w; cvs.height = h; ctx.drawImage(img, 0, 0, w, h);
-        State.base64Photo = cvs.toDataURL('image/webp', 0.8);
+        State.base64Photo = cvs.toDataURL('image/webp', 0.8); State.photoRemoved=false;
         $('img-preview').src = State.base64Photo;
         $('photo-preview').classList.remove('hidden');
         $('photo-status').textContent = "Đã nhận 1 ảnh";
@@ -671,24 +726,27 @@ const onPhotoPicked = e => {
 };
 $('form-photo').addEventListener('change', onPhotoPicked);
 $('form-photo-cam').addEventListener('change', onPhotoPicked);
-$('btn-del-photo').onclick = () => { State.base64Photo=""; $('form-photo').value=""; $('form-photo-cam').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; };
+$('btn-del-photo').onclick = () => { State.base64Photo=""; State.photoRemoved=true; $('form-photo').value=""; $('form-photo-cam').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; };
 
 const handleTableAction = async (e,isHist)=>{
     const tr = e.target.closest('tr'); if(!tr) return;
     const id = Number(tr.dataset.id), o = State.orders.find(x => x.id === id); if(!o) return;
 
     if (e.target.closest(".action-paid")) {
-        const oldPaid=o.paid;
+        const oldPaid=o.paid, oldMethod=o.paymentMethod||'';
         o.paid=!o.paid;
+        if(o.paid){const method=prompt('Chọn phương thức thanh toán: nhập 1 = Tiền mặt, 2 = Chuyển khoản','1');if(method===null){o.paid=oldPaid;return;}o.paymentMethod=method==='2'?'transfer':'cash';}else o.paymentMethod='';
+        if(o.customers)o.customers.forEach(c=>{c.paid=o.paid;c.paymentMethod=o.paymentMethod;});
         await DB.put(o);
         e.target.closest(".action-paid").querySelector("input").checked=o.paid;
         Logic.renderToday();
         Logic.renderHistory(true);
+        Logic.calcHistStats();
         showUndoToast(
             o.paid?"✔":"↩",
             o.paid?"Đã đánh dấu đã thu":"Đã bỏ đánh dấu",
             async()=>{
-                o.paid=oldPaid;
+                o.paid=oldPaid;o.paymentMethod=oldMethod;if(o.customers)o.customers.forEach(c=>{c.paid=oldPaid;c.paymentMethod=oldMethod;});
                 await DB.put(o);
                 Logic.renderToday();
                 Logic.renderHistory(true);
@@ -697,29 +755,31 @@ const handleTableAction = async (e,isHist)=>{
         return;
     }
     if(e.target.closest('.action-edit')) {
-        State.editId = id; els.address.value = o.address; els.amt.value = o.amount; els.ship.value = o.ship;
-        els.paid.checked = o.paid; els.debt.checked = o.debt; els.notes.value = o.notes||""; els.total.value = Utils.formatMoney(o.amount + o.ship); 
+        State.editId = id; State.base64Photo=''; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent='Thư viện'; const firstCustomer=customerList(o)[0]; els.address.value = o.address; els.amt.value = firstCustomer.amount; els.ship.value = firstCustomer.ship;
+        els.paid.checked = firstCustomer.paid; $('form-payment-method').value=firstCustomer.paymentMethod||'cash'; $('form-payment-wrap').classList.toggle('hidden',!firstCustomer.paid); els.debt.checked = o.debt; els.notes.value = firstCustomer.notes||o.notes||""; if(Array.isArray(o.customers)&&o.customers.length>1){$('form-multi-customer').checked=true;$('multi-customer-panel').classList.remove('hidden');$('extra-customers').innerHTML='';o.customers.slice(1).forEach(c=>addExtraCustomer(c));} els.total.value = Utils.formatMoney(o.amount + displayedShip(o)); 
         $('btn-cancel').classList.remove('hidden'); $('form-title').textContent = "Chỉnh Sửa Đơn Hàng";
-        if(o.photo) { State.base64Photo = o.photo; $('img-preview').src = o.photo; $('photo-preview').classList.remove('hidden'); $('photo-status').textContent="Đã nhận 1 ảnh"; }
-        UI.renderPhoneBtns(); updateCheckboxStyle(); UI.switchTab('form'); return;
+        const editPhoto=o.photo||(o.photoRef?await DB.getReceipt(o.id):''); if(editPhoto) { State.base64Photo = editPhoto; State.photoRemoved=false; $('img-preview').src = editPhoto; $('photo-preview').classList.remove('hidden'); $('photo-status').textContent="Đã nhận 1 ảnh"; }
+        UI.renderPhoneBtns(); refreshCustomerAlert(); updateCheckboxStyle(); UI.switchTab('form'); return;
     }
     if(e.target.closest('.action-del')) {
         if(confirm("Xóa đơn này?")) { 
-            const deleted={...o};
+            const deleted={...o}; const deletedPhoto=await DB.getReceipt(id);
             const index=State.orders.findIndex(x=>x.id===id);
             State.orders.splice(index,1);
-            await DB.delete(id);
+            await DB.delete(id); await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(id);
             Logic.renderToday();
             Logic.renderHistory(true);
+            Logic.calcHistStats();
             showUndoToast(
                 "🗑",
                 "Đã xóa đơn",
                 async()=>{
                     State.orders.splice(index,0,deleted);
-                    await DB.put(deleted);
+                    await DB.put(deleted); if(deletedPhoto)await DB.putReceipt(id,deletedPhoto);
                     sortOrders();
                     Logic.renderToday();
                     Logic.renderHistory(true);
+                    Logic.calcHistStats();
                 }
             );
             return;
@@ -731,19 +791,22 @@ const handleTableAction = async (e,isHist)=>{
     $('md-time').textContent = `${o.date} lúc ${o.time}`; 
     $('md-addr').textContent = o.address;
     $('md-amt').textContent = o.amount + 'k'; 
-    $('md-ship').textContent = o.ship + 'k'; 
-    $('md-total').textContent = Utils.formatMoney(o.amount + o.ship) + 'k';
+    $('md-ship').textContent = displayedShip(o) + 'k'; 
+    $('md-total').textContent = Utils.formatMoney(o.amount + displayedShip(o)) + 'k';
+    const totalTip=customerList(o).reduce((n,c)=>n+(Number(c.tip)||0),0); $('md-tip-enabled').checked = totalTip>0; $('md-tip-amount').value=totalTip; $('md-tip-amount').classList.toggle('hidden',!$('md-tip-enabled').checked);
     
     // Gán trạng thái đã thu vào checkbox trong modal
-    $('md-chk-paid').checked = o.paid;
+    $('md-chk-paid').checked = o.paid; $('md-payment-method').value=o.paymentMethod||'cash'; $('md-payment-method-wrap').classList.toggle('hidden',!o.paid);
 
     $('md-st-debt').innerHTML = o.debt ? `<span class="text-red-600 font-bold">Đang nợ quán</span>` : `Không nợ`;
-    $('md-note').textContent = o.notes || "Không có ghi chú";
+    $('md-note').textContent = groupNotes(o) || "Không có ghi chú";
+    const customerBox=$('md-customers'); customerBox.innerHTML='';
+    if(Array.isArray(o.customers)&&o.customers.length>1){o.customers.forEach((c,i)=>{const card=document.createElement('div');card.className='rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-xs';const head=document.createElement('div');head.className='font-bold mb-1';head.textContent=`Khách ${i+1} · Hàng ${Utils.formatMoney(c.amount)}k · Ship ${Utils.formatMoney((Number(c.ship)||0)+(Number(c.tip)||0))}k`;const state=document.createElement('div');state.className='text-slate-500';state.textContent=`${c.paid?'Đã thu':'Chưa thu'} · ${c.debt?'Nợ quán':'Không nợ'}${c.paymentMethod==='transfer'?' · Chuyển khoản':c.paymentMethod==='cash'?' · Tiền mặt':''}`;card.append(head,state);customerBox.append(card);});}
     
-    const phone = Utils.extractPhones(o.notes).at(-1) || "";
+    const phone = Utils.extractPhones(groupNotes(o)).at(-1) || "";
     window.currentPhone = phone;
-    window.currentAmt = (o.amount + o.ship) * 1000;
-    window.currentAddr = o.address;
+    window.currentAmt = (o.amount + displayedShip(o)) * 1000;
+    window.currentAddr = groupNotes(o);
 
     let html = "";
     if (phone) {
@@ -763,8 +826,9 @@ const handleTableAction = async (e,isHist)=>{
         $('phone-box').onclick = () => { location.href = `tel:${phone}`; };
     }
 
-    if (o.photo) {
-        $('md-img').src = o.photo;
+    const detailPhoto = o.photo || (o.photoRef ? await DB.getReceipt(o.id) : '');
+    if (detailPhoto) {
+        $('md-img').src = detailPhoto;
         $('md-img-box').classList.remove('hidden');
     } else {
         $('md-img-box').classList.add('hidden');
@@ -781,26 +845,38 @@ $('md-chk-paid').onchange = async () => {
     if (!o) return;
     
     o.paid = $('md-chk-paid').checked;
+    if(o.customers) o.customers.forEach(c=>c.paid=o.paid);
+    $('md-payment-method-wrap').classList.toggle('hidden',!o.paid);
+    o.paymentMethod = o.paid ? $('md-payment-method').value : '';
+    if(o.customers) o.customers.forEach(c=>c.paymentMethod=o.paymentMethod);
     await DB.put(o);
     
     Logic.renderToday();
-    Logic.renderHistory(true);
+    Logic.renderHistory(true); Logic.calcHistStats();
     Utils.toast(o.paid ? "Đã đánh dấu đã thu" : "Đã bỏ đánh dấu");
 };
 
 els.todayTable.addEventListener('click', e => handleTableAction(e, false)); 
 els.histTable.addEventListener('click', e => handleTableAction(e, true));
 
-const resetForm = () => { els.form.reset(); State.editId=null; State.base64Photo=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; els.total.value='0'; updateCheckboxStyle(); };
+const resetForm = () => { els.form.reset(); $('form-payment-wrap').classList.add('hidden'); $('extra-customers').innerHTML=''; $('multi-customer-panel').classList.add('hidden'); State.editId=null; State.base64Photo=""; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; $('customer-alert').classList.add('hidden'); $('customer-alert').innerHTML=''; els.total.value='0'; updateCheckboxStyle(); };
 $('btn-cancel').onclick = resetForm;
+async function refreshCustomerAlert(){
+    const box=$('customer-alert');const phone=Utils.extractPhones(els.notes.value).at(-1)||'';const addressKey='addr:'+els.notes.value.trim().toLocaleLowerCase().replace(/\s+/g,' ');const customerKey=phone||((els.notes.value.trim())?addressKey:'');if(!customerKey){box.classList.add('hidden');box.innerHTML='';return;}
+    const profile=await DB.getCustomer(customerKey);box.classList.remove('hidden');box.className='mt-2 rounded-xl border p-3 text-xs space-y-2 '+(profile&&(['Bom hàng','Nợ dai','Khó tính'].includes(profile.label)||(profile.debtCount||0)>=3)?'border-red-300 bg-red-50 dark:bg-red-950/30':'border-emerald-200 bg-emerald-50 dark:bg-emerald-950/20');
+    const delivered=profile?.deliveredCount||0;const label=profile?.label||'Chưa gắn nhãn';const identity=phone?`SĐT: ${phone}`:`Địa chỉ: ${els.notes.value.trim()}`;
+    box.innerHTML=`<div class="font-bold">${profile&&(['Bom hàng','Nợ dai','Khó tính'].includes(label)||(profile.debtCount||0)>=3)?'⚠️ Cảnh báo khách':'👤 Hồ sơ khách quen'}</div><div>${Utils.escapeHTML(identity)} · Đơn ghi nhận: ${delivered} · Nợ: ${profile?.debtCount||0} lần</div><label class="flex items-center gap-2">Nhãn khách <select id="customer-tag" class="flex-1 rounded-lg border bg-white dark:bg-slate-900 px-2 py-1"><option value="">Chưa gắn nhãn</option><option>Khách VIP</option><option>Hay hẹn giờ</option><option>Khó tính</option><option>Bom hàng</option><option>Nợ dai</option></select></label>`;
+    $('customer-tag').value=profile?.label||'';$('customer-tag').onchange=async()=>{const p=await DB.getCustomer(customerKey)||{id:customerKey,deliveredCount:0,debtCount:0};p.label=$('customer-tag').value;p.lastSeen=Date.now();p.address=els.notes.value.trim();await DB.putCustomer(p);await refreshCustomerAlert();};
+}
 els.notes.addEventListener('input', Utils.debounce(UI.renderPhoneBtns, 500));
+els.notes.addEventListener('input', Utils.debounce(refreshCustomerAlert, 350));
 els.address.addEventListener("input", function(){
     const key=this.value.trim().toLowerCase();
     const box=$("address-suggest");
     if(key.length<1){ box.classList.add("hidden"); return; }
     const list=getAddressHistory().filter(x=>x.toLowerCase().includes(key)).slice(0,8);
     if(!list.length){ box.classList.add("hidden"); return; }
-    box.innerHTML=list.map(a=>`<div class="px-3 py-3 cursor-pointer hover:bg-orange-50 dark:hover:bg-slate-700 suggest-item">${a}</div>`).join("");
+    box.innerHTML=""; list.forEach(a=>{const item=document.createElement("div");item.className="px-3 py-3 cursor-pointer hover:bg-orange-50 dark:hover:bg-slate-700 suggest-item";item.textContent=a;box.appendChild(item);});
     box.classList.remove("hidden");
 });
 $("address-suggest").addEventListener("click",e=>{
@@ -816,35 +892,79 @@ document.addEventListener("click",e=>{
 });
 
 const updateCheckboxStyle = () => { requestAnimationFrame(() => { $('lbl-paid').className = els.paid.checked ? "flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 font-bold text-xs text-emerald-600 dark:text-emerald-400" : "flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer font-bold text-xs"; $('lbl-debt').className = els.debt.checked ? "flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-red-500 bg-red-50 dark:bg-red-900/30 font-bold text-xs text-red-600 dark:text-red-400" : "flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer font-bold text-xs"; }); };
-els.paid.onchange = updateCheckboxStyle; els.debt.onchange = updateCheckboxStyle;
+els.paid.onchange = () => {updateCheckboxStyle();$('form-payment-wrap').classList.toggle('hidden',!els.paid.checked);}; els.debt.onchange = updateCheckboxStyle;
 
+function updateFormTotal(){let total=Utils.parseMoney(els.amt.value)+Utils.parseMoney(els.ship.value);if($('form-multi-customer').checked)for(const row of $('extra-customers').querySelectorAll('.extra-customer'))total+=Utils.parseMoney(row.querySelector('.extra-amount').value)+Utils.parseMoney(row.querySelector('.extra-ship').value);els.total.value=Utils.formatMoney(total);}
+function collectExtraCustomers() {
+    return [...$('extra-customers').querySelectorAll('.extra-customer')].map(row => ({
+        amount: Utils.parseMoney(row.querySelector('.extra-amount').value),
+        ship: Utils.parseMoney(row.querySelector('.extra-ship').value),
+        tip: 0, notes: row.querySelector('.extra-notes').value.trim(), paid: false, debt: els.debt.checked, paymentMethod: ''
+    }));
+}
+function addExtraCustomer(values={}) {
+    const wrap=document.createElement('div'); wrap.className='extra-customer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 space-y-2';
+    const n=$('extra-customers').children.length+2;
+    wrap.innerHTML=`<div class="flex justify-between items-center"><strong class="text-xs">Khách ${n}</strong><button type="button" class="remove-customer text-red-500 text-xs font-bold">Xóa</button></div>
+      <div class="grid grid-cols-2 gap-2"><input type="number" min="0" class="extra-amount min-w-0 px-2 py-2 rounded-lg border bg-transparent text-right text-sm" placeholder="Tiền hàng (k)" value="${Number(values.amount)||''}"><input type="number" min="0" class="extra-ship min-w-0 px-2 py-2 rounded-lg border bg-transparent text-right text-sm" placeholder="Tiền ship (k)" value="${Number(values.ship)||''}"></div>
+      <textarea rows="2" class="extra-notes w-full px-2 py-2 rounded-lg border bg-transparent text-sm" placeholder="Địa chỉ giao / ghi chú / SĐT">${Utils.escapeHTML(values.notes||'')}</textarea>`;
+    wrap.querySelector('.remove-customer').onclick=()=>{wrap.remove(); [...$('extra-customers').children].forEach((el,i)=>el.querySelector('strong').textContent=`Khách ${i+2}`);updateFormTotal();};
+    wrap.addEventListener('input',updateFormTotal);
+    $('extra-customers').appendChild(wrap);
+}
+$('form-multi-customer').onchange=()=>{$('multi-customer-panel').classList.toggle('hidden',!$('form-multi-customer').checked); if($('form-multi-customer').checked&&!$('extra-customers').children.length)addExtraCustomer();updateFormTotal();};
+$('btn-add-customer').onclick=()=>{addExtraCustomer();updateFormTotal();};
 $('btn-submit').onclick = async () => {
-    if(!els.address.value.trim()) return Utils.toast("Vui lòng nhập địa chỉ!");
+    if(!els.address.value.trim()) return Utils.toast("Vui lòng nhập tên quán!");
     const a = Utils.parseMoney(els.amt.value), s = Utils.parseMoney(els.ship.value);
-    const data = { address: els.address.value.trim(), amount: a, ship: s, paid: els.paid.checked, debt: els.debt.checked, notes: els.notes.value.trim(), photo: State.base64Photo };
+    const first = { amount:a, ship:s, tip:0, notes:els.notes.value.trim(), paid:els.paid.checked, debt:els.debt.checked, paymentMethod:els.paid.checked?$('form-payment-method').value:'' };
+    const customers = [first, ...($('form-multi-customer').checked ? collectExtraCustomers() : [])];
+    if(customers.slice(1).some(c=>!c.notes.trim())) return Utils.toast('Hãy nhập địa chỉ giao hàng / ghi chú cho từng khách thêm');
     let orderToSave;
-    if(State.editId) { 
-        orderToSave = State.orders.find(o => o.id === State.editId); Object.assign(orderToSave, data); Utils.toast("Đã cập nhật đơn!"); 
-    } else { 
-        const d = new Date(); 
-        orderToSave = { id: d.getTime(), date: Utils.formatDate(), time: `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp: d.getTime(), ...data };
-        State.orders.unshift(orderToSave); Utils.toast("Đã lưu đơn mới!"); 
+    if(State.editId) {
+        orderToSave = State.orders.find(o => o.id === State.editId);
+        if(!orderToSave) return Utils.toast('Không tìm thấy đơn cần sửa');
+        const previousCustomers=customerList(orderToSave); customers.forEach((c,i)=>{if(previousCustomers[i]){c.tip=Number(previousCustomers[i].tip)||0;if(i>0)c.paid=previousCustomers[i].paid??c.paid;c.paymentMethod=previousCustomers[i].paymentMethod||'';}});
+        orderToSave.customers = customers.length>1 ? customers : undefined;
+        Object.assign(orderToSave, {address:els.address.value.trim(), notes:first.notes, photo:State.base64Photo});
+        if(customers.length>1) refreshGroupTotals(orderToSave); else Object.assign(orderToSave,{amount:a,ship:s,tip:Number(first.tip)||0,paid:first.paid,debt:first.debt});
+        const sibling=State.orders.find(o=>o.id!==orderToSave.id&&shopKey(o.address)===shopKey(orderToSave.address)&&Math.abs((Number(orderToSave.timestamp)||0)-(Number(o.timestamp)||0))<=300000);
+        if(sibling){orderToSave.customers=[...customerList(sibling),...customerList(orderToSave)];refreshGroupTotals(orderToSave);await DB.delete(sibling.id);await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(sibling.id);State.orders=State.orders.filter(o=>o.id!==sibling.id);}
+        Utils.toast('Đã cập nhật đơn!');
+    } else {
+        const d = new Date();
+        orderToSave = { id:d.getTime(), date:Utils.formatDate(), time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp:d.getTime(), address:els.address.value.trim(), amount:a, ship:s, tip:0, paid:first.paid, debt:first.debt, notes:first.notes, photo:State.base64Photo };
+        if(customers.length>1){orderToSave.customers=customers;refreshGroupTotals(orderToSave);}
+        // Tự động gộp đơn cùng tên quán được tạo trong vòng 5 phút.
+        const recent = State.orders.find(o => shopKey(o.address)===shopKey(orderToSave.address) && Math.abs(d.getTime()-(Number(o.timestamp)||0))<=300000);
+        if(recent) {
+            const oldCustomers=customerList(recent);
+            recent.customers=[...oldCustomers,...customers]; recent.isGroupMerged=true; refreshGroupTotals(recent); orderToSave=recent;
+        } else State.orders.unshift(orderToSave);
+        Utils.toast(orderToSave===recent ? 'Đã gộp khách vào đơn cùng quán!' : 'Đã lưu đơn mới!');
     }
+    if(State.base64Photo){await DB.putReceipt(orderToSave.id,State.base64Photo);orderToSave.photoRef=true;}else if(State.photoRemoved){await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(orderToSave.id);orderToSave.photoRef=false;orderToSave.photo='';}
+    orderToSave.photo='';
+    const profileCustomers = State.editId ? [] : customers;
+    for(const c of profileCustomers){const phones=Utils.extractPhones(c.notes);const keys=phones.length?phones:['addr:'+String(c.notes||'').trim().toLocaleLowerCase().replace(/\s+/g,' ')];for(const key of keys){if(key==='addr:')continue;const profile=await DB.getCustomer(key)||{id:key,deliveredCount:0,debtCount:0,label:''};profile.deliveredCount=(profile.deliveredCount||0)+1;if(c.debt)profile.debtCount=(profile.debtCount||0)+1;profile.lastSeen=Date.now();profile.address=c.notes||'';await DB.putCustomer(profile);}}
     await DB.put(orderToSave);
-    State.orders = await DB.getAll();
-    sortOrders();
-    Logic.renderToday();
-    Logic.renderHistory(true);
-    Logic.calcHistStats();
-    resetForm();
-    UI.switchTab("today");
+    State.orders = await DB.getAll(); sortOrders();
+    Logic.renderToday(); Logic.renderHistory(true); Logic.calcHistStats(); resetForm(); UI.switchTab('today');
 };
-
+function safeCalculate(expression) {
+    const tokens=String(expression).match(/\d+(?:\.\d+)?|[+\-*/]/g)||[];
+    if(tokens.join('')!==String(expression).replace(/\s/g,'')) throw new Error('Biểu thức không hợp lệ');
+    let values=[], ops=[], i=0;
+    const prec={'+':1,'-':1,'*':2,'/':2};
+    const apply=()=>{const op=ops.pop(),b=values.pop(),a=values.pop(); if(op==='/'&&b===0)throw new Error('Chia cho 0'); values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:a/b);};
+    while(i<tokens.length){const t=tokens[i++]; if(/^\d/.test(t)) values.push(Number(t)); else {while(ops.length&&prec[ops.at(-1)]>=prec[t])apply();ops.push(t);}}
+    while(ops.length)apply(); return values.length===1&&Number.isFinite(values[0])?values[0]:0;
+}
 const pressCalc = k => {
     let v = $('calc-val').textContent;
     if(k==='C') v='0'; else if(k==='DEL') v = v.length>1 ? v.slice(0,-1) : '0';
     else if(k==='OK') {
-        try{ const fin = Math.max(0, eval(v.replace(REGEX.calc,''))||0); $(State.calcTarget).value = fin; els.total.value = Utils.formatMoney(Utils.parseMoney(els.amt.value) + Utils.parseMoney(els.ship.value)); }catch(e){}
+        try{ const fin = Math.max(0, safeCalculate(v)); $(State.calcTarget).value = fin; updateFormTotal(); }catch(e){}
         if(State.calcTarget==='form-amount') {
             State.calcTarget='form-ship';
             $('calc-lbl').textContent='Tiền Ship';
@@ -893,31 +1013,24 @@ function updateHistoryFilterButtons() {
 // 1. Xuất CSV (Kèm cột ID gốc để không bị nhân đôi khi Import lại)
 $('btn-export').onclick = () => {
     if(!State.orders.length) return Utils.toast("Không có dữ liệu!");
-    let csv = "\uFEFFID,Ngay,Gio,Dia Chi,Tien Hang,Tien Ship,Da Tra Du,No Quan,Ghi Chu\r\n";
+    let csv = "\uFEFFID,Ngay,Gio,Ten Quan,Tien Hang,Tien Ship,Da Tra Du,No Quan,Ghi Chu,Tip,NhomKhachJSON\r\n";
     [...State.orders].sort((a,b)=>{
         if(b.timestamp!==a.timestamp) return b.timestamp-a.timestamp;
         return b.id-a.id;
     }).forEach(o => { 
-        csv += `"${o.id}","${o.date}","${o.time}","${(o.address||"").replace(/"/g, '""')}",${o.amount},${o.ship},${o.paid},${o.debt},"${(o.notes||"").replace(/"/g, '""').replace(/\r?\n/g, ' ')}"\r\n`; 
+        csv += `"${o.id}","${o.date}","${o.time}","${(o.address||"").replace(/"/g, '""')}",${o.amount},${o.ship},${o.paid},${o.debt},"${(o.notes||"").replace(/"/g, '""').replace(/\r?\n/g, ' ')}",${o.tip||0},"${JSON.stringify(o.customers||[]).replace(/"/g,'""')}"\r\n`; 
     });
     const fileName = `ShipperPro_Backup_${Utils.formatDate()}.csv`;
-    const cap = window.Capacitor;
-    if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+    if (window.Capacitor && window.Capacitor.isNativePlatform?.()) {
         (async () => {
             try {
-                const saved = await cap.Plugins.Filesystem.writeFile({
-                    path: fileName, data: csv, directory: 'CACHE', encoding: 'utf8'
-                });
-                await cap.Plugins.Share.share({
-                    title: 'Sao lưu Shipper Pro', url: saved.uri, dialogTitle: 'Lưu / gửi file sao lưu'
-                });
-                Utils.toast("Đã xuất CSV");
-            } catch (err) {
-                console.error(err);
-                Utils.toast("Xuất CSV thất bại");
-            }
-        })();
-        return;
+                const fs = await import('https://esm.sh/@capacitor/filesystem@6?bundle');
+                const sh = await import('https://esm.sh/@capacitor/share@6?bundle');
+                const saved = await fs.Filesystem.writeFile({path:fileName,data:csv,directory:'CACHE',encoding:'utf8'});
+                await sh.Share.share({title:'Sao lưu Shipper Pro',url:saved.uri,dialogTitle:'Lưu / gửi file sao lưu'});
+                Utils.toast('Đã xuất CSV');
+            } catch(err) { console.error(err); Utils.toast('Không thể xuất CSV qua APK. Hãy thử chia sẻ/tải file từ trình duyệt.'); }
+        })(); return;
     }
     const link = document.createElement("a"); 
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); 
@@ -963,7 +1076,7 @@ $('inp-import').onchange = async (e) => {
         for (const cols of rows) {
             if (!cols.length) continue;
 
-            let orderId, date, time, address, amount, ship, paid, debt, notes;
+            let orderId, date, time, address, amount, ship, paid, debt, notes, tip=0, customers=null;
 
             if (cols.length >= 9) {
                 orderId = cols[0] ? Number(cols[0]) : (Date.now() + Math.floor(Math.random() * 1000000));
@@ -975,6 +1088,8 @@ $('inp-import').onchange = async (e) => {
                 paid = String(cols[6]).trim().toUpperCase() === "TRUE";
                 debt = String(cols[7]).trim().toUpperCase() === "TRUE";
                 notes = cols[8] || "";
+                tip = parseFloat(cols[9])||0;
+                if(cols[10]){try{customers=JSON.parse(cols[10]);if(!Array.isArray(customers)||!customers.length)customers=null;}catch(e){customers=null;}}
             } else {
                 date = cols[0] || Utils.formatDate();
                 time = cols[1] || "00:00";
@@ -1000,15 +1115,17 @@ $('inp-import').onchange = async (e) => {
             if (existingIndex !== -1) {
                 order = {
                     ...State.orders[existingIndex],
-                    date, time, timestamp, address, amount, ship, paid, debt, notes
+                    date, time, timestamp, address, amount, ship, paid, debt, notes, tip, ...(customers?{customers}:{})
                 };
+                if(customers) refreshGroupTotals(order);
                 State.orders[existingIndex] = order;
             } else {
                 order = {
                     id: orderId || (Date.now() + Math.floor(Math.random() * 1000000)),
-                    date, time, timestamp, address, amount, ship, paid, debt, notes,
+                    date, time, timestamp, address, amount, ship, paid, debt, notes, tip, ...(customers?{customers}:{}),
                     photo: ""
                 };
+                if(customers) refreshGroupTotals(order);
                 State.orders.unshift(order);
             }
 
@@ -1039,7 +1156,7 @@ $('btn-clean-dup').onclick = async () => {
     const cleanList = [];
     
     for (const o of State.orders) {
-        const key = `${o.date}_${o.time}_${(o.address || "").toLowerCase().trim()}_${o.amount}_${o.ship}`;
+        const key = `${o.date}_${o.time}_${(o.address || "").toLowerCase().trim()}_${o.amount}_${o.ship}_${JSON.stringify(o.customers||[])}`;
         if (!uniqueMap.has(key)) {
             uniqueMap.set(key, true);
             cleanList.push(o);
@@ -1047,11 +1164,13 @@ $('btn-clean-dup').onclick = async () => {
     }
 
     const removedCount = State.orders.length - cleanList.length;
+    const retainedIds=new Set(cleanList.map(o=>o.id));
     if (removedCount === 0) {
         return Utils.toast("Tuyệt vời! Không tìm thấy đơn trùng lặp nào.");
     }
 
     await DB.clear();
+    for(const r of await DB.getAllReceipts())if(!retainedIds.has(r.id))await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(r.id);
     State.orders = cleanList;
     sortOrders();
 
@@ -1067,14 +1186,28 @@ $('btn-clean-dup').onclick = async () => {
 };
 
 $('btn-clear').onclick = async ()=>{
-    if(!confirm("Xóa toàn bộ dữ liệu?")) return;
-    await DB.clear();
+    const confirmText = prompt("Để tránh xóa nhầm, hãy nhập chính xác XOA để xóa toàn bộ dữ liệu:");
+    if(confirmText !== "XOA") return Utils.toast("Đã hủy thao tác xóa");
+    await DB.clear(); await DB.clearReceipts(); await DB.clearCustomers();
     State.orders=[];
     Logic.renderToday();
     Logic.renderHistory(true);
     Logic.calcHistStats();
     Utils.toast("Đã xóa");
 };
+
+// Backup/restore toàn diện: đơn, ảnh base64 cũ, nhóm khách, tài khoản ngân hàng và cài đặt.
+$('btn-backup-json').onclick=async()=>{
+    const payload={format:'ShipperProBackup',version:1,createdAt:new Date().toISOString(),orders:await DB.getAll(),receipts:await DB.getAllReceipts(),customers:await DB.getAllCustomers(),bankInfo:JSON.parse(localStorage.getItem('bankInfo')||'{}'),theme:localStorage.getItem('anhdq_theme')||'light'};
+    const json=JSON.stringify(payload);const fileName=`ShipperPro_Backup_${Utils.formatDate()}.json`;
+    if(window.Capacitor&&window.Capacitor.isNativePlatform?.()){try{const fs=await import('https://esm.sh/@capacitor/filesystem@6?bundle');const sh=await import('https://esm.sh/@capacitor/share@6?bundle');const saved=await fs.Filesystem.writeFile({path:fileName,data:json,directory:'CACHE',encoding:'utf8'});await sh.Share.share({title:'Sao lưu Shipper Pro',url:saved.uri,dialogTitle:'Lưu bản sao lưu'});}catch(err){console.error(err);Utils.toast('Không thể chia sẻ backup JSON');return;}}
+    else{const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;a.click();URL.revokeObjectURL(url);}
+    localStorage.setItem('shipper_last_backup',Date.now());Utils.toast('Đã tạo bản sao lưu JSON');
+};
+$('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);State.orders=await DB.getAll();if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
+// Nhắc sao lưu mỗi tuần khi mở app.
+function checkWeeklyBackupReminder(){const last=Number(localStorage.getItem('shipper_last_backup')||0);if(!last||Date.now()-last>7*86400000)setTimeout(()=>{if(confirm('Đã đến lúc sao lưu dữ liệu Shipper Pro. Tạo bản backup JSON ngay?'))$('btn-backup-json').click();},1200);}
+
 
 $('btn-md-zalo').onclick = () => {
     if (!window.currentPhone) return Utils.toast("Không có SĐT");
@@ -1099,15 +1232,21 @@ $('btn-md-remind').onclick = () => {
 $('btn-md-qr').onclick = () => {
     const bank = JSON.parse(localStorage.getItem("bankInfo") || "{}");
     if (!bank.b || !bank.s) return Utils.toast("Chưa cài STK");
-    $('qr-img').src = `https://img.vietqr.io/image/${bank.b}-${bank.s}-compact2.png?amount=${window.currentAmt}`;
+    const o=State.orders.find(x=>x.id===State.currentDetailId); const transferInfo=`SHIP ${window.currentPhone||''} ${window.currentAddr||''}`.replace(/\s+/g,' ').trim().slice(0,50); $('qr-img').src = `https://img.vietqr.io/image/${encodeURIComponent(bank.b)}-${encodeURIComponent(bank.s)}-compact2.png?amount=${window.currentAmt}&addInfo=${encodeURIComponent(transferInfo)}&accountName=${encodeURIComponent(bank.o||'')}`;
     $('modal-qr').classList.remove('opacity-0', 'pointer-events-none');
 };
 
 $('btn-qr-close').onclick = () => $('modal-qr').classList.add('opacity-0','pointer-events-none');
+$('btn-qr-share').onclick=async()=>{try{const res=await fetch($('qr-img').src);const blob=await res.blob();const file=new File([blob],'ShipperPro_QR.png',{type:blob.type||'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Mã QR thanh toán'});else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='ShipperPro_QR.png';a.click();URL.revokeObjectURL(u);}}catch(e){Utils.toast('Không thể chia sẻ ảnh QR');}};
 $('modal-qr').onclick = (e) => {
     if (e.target !== $('modal-qr')) return;
     $('modal-qr').classList.add('opacity-0', 'pointer-events-none');
 };
+
+
+$('md-payment-method').onchange=async()=>{const o=State.orders.find(x=>x.id===State.currentDetailId);if(!o)return;o.paymentMethod=$('md-payment-method').value;if(o.customers)o.customers.forEach(c=>c.paymentMethod=o.paymentMethod);await DB.put(o);};
+$('md-tip-enabled').onchange=async()=>{$('md-tip-amount').classList.toggle('hidden',!$('md-tip-enabled').checked);if(!$('md-tip-enabled').checked){$('md-tip-amount').value='0';$('md-tip-amount').dispatchEvent(new Event('change'));}else $('md-tip-amount').focus();};
+$('md-tip-amount').onchange=async()=>{const o=State.orders.find(x=>x.id===State.currentDetailId);if(!o)return;const tip=Math.max(0,Number($('md-tip-amount').value)||0);if(o.customers){const cs=customerList(o);const oldTip=cs.reduce((n,c)=>n+(Number(c.tip)||0),0);cs[0].tip=Math.max(0,(Number(cs[0].tip)||0)+(tip-oldTip));o.customers=cs;refreshGroupTotals(o);}else{o.tip=tip;}await DB.put(o);$('md-ship').textContent=displayedShip(o)+'k';$('md-total').textContent=Utils.formatMoney(o.amount+displayedShip(o))+'k';window.currentAmt=(o.amount+displayedShip(o))*1000;Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();};
 
 $('btn-md-close').onclick = () => { 
     $('modal-detail').classList.add('opacity-0','pointer-events-none'); 
@@ -1127,6 +1266,12 @@ $('modal-zoom').onclick = (e) => {
     if (e.target !== $('modal-zoom')) return;
     $('modal-zoom').classList.add('opacity-0', 'pointer-events-none');
 };
+
+async function renderCustomerBook(){const list=await DB.getAllCustomers();const q=$('customer-book-search').value.trim().toLowerCase();const filtered=list.filter(c=>!q||c.id.toLowerCase().includes(q)||(c.address||'').toLowerCase().includes(q)||(c.label||'').toLowerCase().includes(q));const box=$('customer-book-list');box.innerHTML='';if(!filtered.length){box.textContent='Chưa có khách phù hợp.';return;}filtered.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).forEach(c=>{const card=document.createElement('div');card.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs';const title=document.createElement('div');title.className='font-bold text-sm';title.textContent=c.id.startsWith('addr:')?(c.address||'Khách theo địa chỉ'):c.id;const meta=document.createElement('div');meta.className='text-slate-500 mt-1';meta.textContent=`${c.deliveredCount||0} đơn ghi nhận · ${c.debtCount||0} lần nợ · ${c.label||'Chưa gắn nhãn'}`;const actions=document.createElement('div');actions.className='flex gap-2 mt-2';const tag=document.createElement('select');tag.className='flex-1 rounded-lg border bg-transparent px-2 py-1';['','Khách VIP','Hay hẹn giờ','Khó tính','Bom hàng','Nợ dai'].forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v||'Chưa gắn nhãn';tag.appendChild(op);});tag.value=c.label||'';tag.onchange=async()=>{c.label=tag.value;await DB.putCustomer(c);await renderCustomerBook();};if(!c.id.startsWith('addr:')){const call=document.createElement('a');call.href=`tel:${c.id}`;call.className='px-3 py-1 rounded-lg bg-emerald-600 text-white';call.textContent='Gọi';actions.append(tag,call);}else actions.append(tag);card.append(title,meta,actions);box.append(card);});}
+$('btn-customer-book').onclick=async()=>{$('customer-book-search').value='';await renderCustomerBook();$('modal-customer-book').classList.remove('opacity-0','pointer-events-none');};
+$('btn-customer-book-close').onclick=()=>$('modal-customer-book').classList.add('opacity-0','pointer-events-none');
+$('modal-customer-book').onclick=e=>{if(e.target===$('modal-customer-book'))$('modal-customer-book').classList.add('opacity-0','pointer-events-none');};
+$('customer-book-search').oninput=Utils.debounce(renderCustomerBook,200);
 
 els.navBtns.forEach(b => b.onclick = () => UI.switchTab(b.dataset.tab));
 
@@ -1152,10 +1297,11 @@ window.addEventListener('load', async () => {
             localStorage.removeItem('anhdq_orders'); 
         }
         State.orders = await DB.getAll(); 
+        for(const o of State.orders){if(!Number.isFinite(Number(o.tip)))o.tip=0;if(o.photo&&!o.photoRef){await DB.putReceipt(o.id,o.photo);o.photoRef=true;o.photo='';await DB.put(o);}}
         sortOrders();
         Logic.calcHistStats(); 
         history.pushState(null,null,null); 
-        UI.switchTab('today');
+        UI.switchTab('today'); checkWeeklyBackupReminder();
     } catch(e) { 
         Utils.toast("Lỗi tải dữ liệu. Hãy refresh!"); 
     }
@@ -1188,11 +1334,8 @@ els.address.addEventListener("keydown", e => {
     $("form-amount").click();
 });
 
-$("form-notes").addEventListener("keydown", e => {
-    if(e.key !== "Enter") return;
-    e.preventDefault();
-    $("btn-submit").click();
-});
+// Enter trong ghi chú là xuống dòng; Ctrl+Enter mới lưu nhanh.
+$("form-notes").addEventListener("keydown", e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('btn-submit').click(); } });
 
 let incomeChart = null;
 function openIncomeChart(type){
@@ -1217,8 +1360,8 @@ function openIncomeChart(type){
         if(!ok) return;
         orders++;
         const key=o.date;
-        data[key]=(data[key]||0)+o.ship;
-        total+=o.ship;
+        data[key]=(data[key]||0)+displayedShip(o);
+        total+=displayedShip(o);
     });
 
     const labels=Object.keys(data).sort();
@@ -1309,11 +1452,11 @@ function openIncomeChart(type){
                 </div>
                 <div class="rounded-xl bg-slate-800 p-3">
                     <div class="text-slate-400 text-xs">Ngày cao nhất</div>
-                    <div id="incomeBest" class="font-bold"></div>
+                    <div id="incomeBest" class="font-bold text-slate-100"></div>
                 </div>
                 <div class="rounded-xl bg-slate-800 p-3">
                     <div class="text-slate-400 text-xs">Số đơn</div>
-                    <div id="incomeOrders" class="font-bold"></div>
+                    <div id="incomeOrders" class="font-bold text-slate-100"></div>
                 </div>
             </div>
         </div>

@@ -20,6 +20,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Dong bo file nguon (www la ban chinh)
+        run: npm run sync:root
+
       - name: Cai thu vien
         run: npm install
 

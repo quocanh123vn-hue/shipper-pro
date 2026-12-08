@@ -1,0 +1,27 @@
+# Shipper Pro – nâng cấp
+
+## Thay đổi chính
+- Chuẩn hóa ý nghĩa dữ liệu cũ: `address` là tên quán; `notes` là địa chỉ giao khách, ghi chú và SĐT. Không chuyển đổi ngược dữ liệu cũ.
+- Thêm nhóm đơn nhiều khách cùng quán; mỗi khách lưu tiền hàng, tiền ship, địa chỉ/ghi chú, trạng thái thu và nợ riêng. Đơn cùng tên quán trong vòng 5 phút được tự động gộp; có thể gộp đơn cũ khi chỉnh sửa.
+- Thêm tiền tip trong popup chi tiết; tip được tính vào tiền ship và tổng thu.
+- Thêm phương thức thanh toán tiền mặt/chuyển khoản.
+- Thêm sổ khách theo SĐT hoặc địa chỉ, nhãn VIP / Hay hẹn giờ / Khó tính / Bom hàng / Nợ dai và cảnh báo nợ nhiều lần.
+- Thêm backup/restore JSON bao gồm đơn, nhóm khách, ảnh hóa đơn, hồ sơ khách, tài khoản ngân hàng và giao diện; nhắc sao lưu hàng tuần; yêu cầu gõ `XOA` khi xóa toàn bộ.
+- Tách ảnh hóa đơn sang object store riêng, chuyển ảnh cũ sang kho ảnh khi khởi động và chỉ tải ảnh khi mở chi tiết/chỉnh sửa.
+- Bổ sung Capacitor Filesystem và Share cho xuất CSV trên APK; JSON backup cũng hỗ trợ chia sẻ từ APK.
+- Bổ sung thông tin chuyển khoản VietQR (SĐT/địa chỉ giao) và chia sẻ ảnh QR.
+- Sửa nhận diện SĐT có dấu chấm/khoảng trắng; OCR dùng tiếng Việt + tiếng Anh.
+- Sửa Enter trong ghi chú, màu chữ Light Mode, cập nhật thống kê sau xóa, thống kê thanh dưới theo tab hiện tại.
+- Thoát HTML dữ liệu hiển thị, thay `eval()` bằng bộ tính toán an toàn.
+- Chọn `www/` làm nguồn giao diện chính; workflow tự đồng bộ `index.html` và `sw.js` ở thư mục gốc.
+
+## Kiểm tra đã thực hiện
+- Kiểm tra cú pháp JavaScript bằng `node --check` cho các script trong HTML.
+- Kiểm tra ID HTML không trùng.
+- Kiểm tra file gốc và `www/` đã đồng bộ.
+- Kiểm tra parser số điện thoại có dấu chấm và phép tính cơ bản.
+
+## Giới hạn kiểm thử
+- Chưa chạy được `npm install` trong môi trường đóng gói do lệnh cài phụ thuộc bị timeout; cần chạy GitHub Actions để xác nhận build APK và kiểm tra xuất/chia sẻ file trên thiết bị Android thật.
+- Không triển khai chế độ offline hoàn toàn theo yêu cầu; app vẫn giữ cơ chế hiện tại và dùng mạng cho VietQR/OCR CDN.
+- CSV dùng cho dữ liệu dạng bảng; để sao lưu đầy đủ ảnh hóa đơn, ngân hàng và hồ sơ khách, hãy dùng Backup JSON.
