@@ -209,6 +209,7 @@
                     <button id="btn-backup-json" class="py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><i class="fa-solid fa-database"></i> Sao lưu JSON</button>
                     <label class="py-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold text-center cursor-pointer"><i class="fa-solid fa-rotate-left"></i> Nhập JSON<input id="inp-restore-json" type="file" accept=".json,application/json" class="hidden"></label>
                 </div>
+                <label class="w-full py-2.5 px-2 rounded-lg border border-orange-200 dark:border-orange-900/40 bg-orange-50 dark:bg-orange-950/20 text-orange-700 dark:text-orange-300 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-store"></i> Nhập danh sách quán (Auto Pro)<input type="file" id="inp-import-shops" accept=".json,.txt,application/json,text/plain,application/octet-stream" class="hidden"></label>
                 <button id="btn-clean-dup" class="w-full py-2.5 rounded-lg border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-solid fa-broom"></i> Lọc đơn trùng</button>
                 <button id="btn-clear" class="w-full py-2.5 rounded-lg border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-regular fa-trash-can"></i> Xóa tất cả dữ liệu</button>
             </div>
@@ -612,8 +613,38 @@ const UI = {
     }
 };
 
+function foldVi(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
+}
+function getSavedShops() {
+    try {
+        const raw = JSON.parse(localStorage.getItem('shipper_shops') || '[]');
+        return Array.isArray(raw) ? raw.map(x => String(x || '').trim()).filter(Boolean) : [];
+    } catch (_) { return []; }
+}
+function extractShopNamesFromImport(rawText) {
+    const cleanName = v => String(v || '').replace(/\u00A0/g, ' ').replace(/^\s*(?:cộng\s*đồng|cong\s*dong|nhóm|nhom|group|community)\s*:\s*/iu, '').replace(/\s+/g, ' ').trim();
+    const trimmed = String(rawText || '').replace(/^\uFEFF/, '').trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed);
+        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.shops) ? parsed.shops : null);
+        if (!list) throw new Error('File JSON không có danh sách quán (shops)');
+        return list.map(item => typeof item === 'string' ? cleanName(item) : cleanName(item?.name || item?.group || '')).filter(Boolean);
+    }
+    return trimmed.split(/\r?\n/).map(cleanName).filter(Boolean);
+}
 function getAddressHistory() {
-    return [...new Set(State.orders.map(o => o.address).filter(Boolean))];
+    const seen = new Set();
+    const out = [];
+    for (const name of [...State.orders.map(o => o.address), ...getSavedShops()]) {
+        const clean = String(name || '').trim();
+        const k = shopKey(clean);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        out.push(clean);
+    }
+    return out;
 }
 
 // --- 7. BIZ LOGIC ---
@@ -900,9 +931,10 @@ els.notes.addEventListener('input', Utils.debounce(UI.renderPhoneBtns, 500));
 els.notes.addEventListener('input', Utils.debounce(refreshCustomerAlert, 350));
 els.address.addEventListener("input", function(){
     const key=this.value.trim().toLowerCase();
+    const foldKey=foldVi(key);
     const box=$("address-suggest");
     if(key.length<1){ box.classList.add("hidden"); return; }
-    const list=getAddressHistory().filter(x=>x.toLowerCase().includes(key)).slice(0,8);
+    const list=getAddressHistory().filter(x=>x.toLowerCase().includes(key)||(foldKey&&foldVi(x).includes(foldKey))).slice(0,8);
     if(!list.length){ box.classList.add("hidden"); return; }
     box.innerHTML=""; list.forEach(a=>{const item=document.createElement("div");item.className="px-3 py-3 cursor-pointer hover:bg-orange-50 dark:hover:bg-slate-700 suggest-item";item.textContent=a;box.appendChild(item);});
     box.classList.remove("hidden");
@@ -1235,6 +1267,31 @@ $('btn-backup-json').onclick=async()=>{
     localStorage.setItem('shipper_last_backup',Date.now());Utils.toast('Đã tạo bản sao lưu JSON');
 };
 $('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);State.orders=await DB.getAll();if(data.settings&&typeof data.settings==='object')for(const [k,v] of Object.entries(data.settings))if(typeof v==='string')localStorage.setItem(k,v);if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
+$('inp-import-shops').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+        const incoming = extractShopNamesFromImport(await file.text());
+        if (!incoming.length) { Utils.toast('Không tìm thấy tên quán nào trong file'); return; }
+        const existing = getSavedShops();
+        const seen = new Set(existing.map(shopKey));
+        const merged = [...existing];
+        let added = 0;
+        for (const name of incoming) {
+            const k = shopKey(name);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            merged.push(name);
+            added++;
+        }
+        localStorage.setItem('shipper_shops', JSON.stringify(merged));
+        Utils.toast(`Đã nhập ${added} quán mới (tổng ${merged.length} quán)`);
+    } catch (err) {
+        Utils.toast('Lỗi nhập danh sách quán: ' + (err?.message || 'file không hợp lệ'));
+    } finally {
+        e.target.value = '';
+    }
+};
 // Nhắc sao lưu mỗi tuần khi mở app.
 function checkWeeklyBackupReminder(){const last=Number(localStorage.getItem('shipper_last_backup')||0);if(!last||Date.now()-last>7*86400000)setTimeout(()=>{if(confirm('Đã đến lúc sao lưu dữ liệu Shipper Pro. Tạo bản backup JSON ngay?'))$('btn-backup-json').click();},1200);}
 
