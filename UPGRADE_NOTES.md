@@ -25,3 +25,12 @@
 - Chưa chạy được `npm install` trong môi trường đóng gói do lệnh cài phụ thuộc bị timeout; cần chạy GitHub Actions để xác nhận build APK và kiểm tra xuất/chia sẻ file trên thiết bị Android thật.
 - Không triển khai chế độ offline hoàn toàn theo yêu cầu; app vẫn giữ cơ chế hiện tại và dùng mạng cho VietQR/OCR CDN.
 - CSV dùng cho dữ liệu dạng bảng; để sao lưu đầy đủ ảnh hóa đơn, ngân hàng và hồ sơ khách, hãy dùng Backup JSON.
+
+## Bổ sung theo yêu cầu 08/12/2026
+
+- Đơn nhóm hiển thị ghi chú/địa chỉ giao riêng ngay trong thẻ từng khách ở popup chi tiết; không còn gom ghi chú khách con vào một khối chung.
+- Popup chi tiết đơn nhóm có checkbox thu tiền riêng từng khách, phương thức tiền mặt/chuyển khoản riêng và nút trả nợ quán riêng từng khách.
+- Ở tab Lịch sử, đơn đang nợ quán hiển thị nút `NỢ` tại cột Thu; bấm xác nhận sẽ xóa trạng thái nợ quán của toàn bộ nhóm. Có hoàn tác qua thông báo.
+- Đơn đơn lẻ đang nợ quán có nút trả nợ ngay trong popup chi tiết.
+- Form tạo đơn thêm trạng thái đã thu, nợ quán và phương thức thanh toán riêng cho từng khách bổ sung; khi sửa đơn nhóm, các trạng thái này được nạp lại để chỉnh sửa.
+- Backup/Restore dùng JSON cho dữ liệu đầy đủ; CSV vẫn được giữ riêng cho trao đổi bảng đơn hàng, không dùng làm bản sao lưu.
