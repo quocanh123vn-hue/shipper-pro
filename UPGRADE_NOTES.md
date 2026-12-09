@@ -34,3 +34,8 @@
 - Đơn đơn lẻ đang nợ quán có nút trả nợ ngay trong popup chi tiết.
 - Form tạo đơn thêm trạng thái đã thu, nợ quán và phương thức thanh toán riêng cho từng khách bổ sung; khi sửa đơn nhóm, các trạng thái này được nạp lại để chỉnh sửa.
 - Backup/Restore dùng JSON cho dữ liệu đầy đủ; CSV vẫn được giữ riêng cho trao đổi bảng đơn hàng, không dùng làm bản sao lưu.
+
+- Form tạo đơn: khối "Lấy thêm khách cùng quán" chuyển xuống dưới cùng (sau địa chỉ/SĐT/hồ sơ khách của Khách 1, ngay trên nút Lưu Đơn).
+- Ô Hàng/Ship của khách thêm dùng chung bàn phím số của app (không còn bàn phím điện thoại); bấm OK tự nhảy Hàng → Ship → địa chỉ.
+- Chi tiết đơn gom: ẩn nút Gọi/SMS/Zalo/QR/Nhắc nợ; chạm vào từng khách mới hiện, dùng đúng SĐT và số tiền của khách đó.
+- Bỏ hẳn khối 'Hồ sơ khách quen' khỏi form tạo đơn (Sổ khách trong cài đặt vẫn giữ). Lịch sử dùng chung popup chi tiết nên cũng áp dụng chạm-vào-khách.
