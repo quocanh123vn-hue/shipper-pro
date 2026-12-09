@@ -143,6 +143,7 @@
             <div>
                 <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-location-dot"></i> Địa chỉ giao hàng / Ghi chú / SĐT</label>
                 <textarea id="form-notes" rows="2" placeholder="Địa chỉ giao khách, ghi chú, số điện thoại..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-orange-500 text-sm"></textarea>
+                <div id="customer-alert" class="hidden mt-2 rounded-xl border-2 border-red-500 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 p-3 text-xs space-y-1"></div>
                 <div id="phone-actions" class="flex flex-col gap-2 mt-2"></div>
             </div>
             <div class="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/10 p-3 space-y-2">
@@ -187,7 +188,6 @@
                 <div class="relative flex-1"><i class="fa-solid fa-calendar absolute left-3 top-3 text-slate-400 text-xs"></i><input type="date" id="inp-date" class="w-full pl-8 pr-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none"></div>
                 <button id="btn-all-date" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300">Tất cả</button>
             </div>
-            <button id="btn-customer-book" class="w-full py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><i class="fa-solid fa-address-book"></i> Sổ khách quen & cảnh báo</button>
             <div class="grid grid-cols-2 gap-2">
                 <button id="filter-debt" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-exclamation text-red-500"></i> Đơn nợ quán</button>
                 <button id="filter-unpaid" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-dollar-to-slot text-emerald-500"></i> Khách chưa trả</button>
@@ -196,9 +196,10 @@
         <details id="history-tools" class="bg-slate-100 dark:bg-slate-800/50 rounded-xl overflow-hidden">
             <summary class="list-none cursor-pointer select-none p-3 flex items-center justify-between gap-2 text-sm font-bold text-slate-700 dark:text-slate-200 [&::-webkit-details-marker]:hidden">
                 <span class="flex items-center gap-2"><i class="fa-solid fa-toolbox text-orange-500"></i> Công cụ</span>
-                <span class="flex items-center gap-2 text-xs font-semibold text-slate-400"><span>CSV · JSON · Dữ liệu</span><i class="fa-solid fa-chevron-down transition-transform"></i></span>
+                <span class="flex items-center gap-2 text-xs font-semibold text-slate-400"><span>CSV · JSON · Cảnh báo</span><i class="fa-solid fa-chevron-down transition-transform"></i></span>
             </summary>
             <div class="p-2 pt-0 space-y-2">
+                <button id="btn-customer-book" class="w-full py-2.5 px-2 rounded-lg border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-300 text-xs font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo</button>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-export" class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1"><i class="fa-solid fa-file-csv text-emerald-600"></i> Xuất CSV</button>
                     <label class="py-2.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold shadow-sm flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-file-import text-indigo-600"></i> Nhập CSV<input type="file" id="inp-import" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain,application/octet-stream" class="hidden"></label>
@@ -304,7 +305,7 @@
         <div class="bg-white p-3 rounded-xl w-full flex justify-center"><img id="qr-img" class="w-full max-w-[280px] aspect-square object-contain"></div><button id="btn-qr-share" class="mt-3 w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"><i class="fa-solid fa-share-nodes"></i> Chia sẻ ảnh QR</button>
     </div>
 </div>
-<div id="modal-customer-book" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all"><div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700"><div class="flex justify-between items-center mb-3"><h3 class="font-bold">Sổ khách quen</h3><button id="btn-customer-book-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div><input id="customer-book-search" placeholder="Tìm SĐT / nhãn khách..." class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm mb-2"><div id="customer-book-list" class="overflow-y-auto max-h-[65vh] space-y-2"></div></div></div>
+<div id="modal-customer-book" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all"><div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700"><div class="flex justify-between items-center mb-3"><h3 class="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo</h3><button id="btn-customer-book-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div><div class="space-y-2 mb-3 pb-3 border-b border-slate-100 dark:border-slate-700"><div class="flex gap-2"><input id="warn-phone-input" type="tel" inputmode="numeric" placeholder="Nhập SĐT cảnh báo..." class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-red-500"><button id="btn-add-warn-phone" type="button" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-bold shrink-0">+ Thêm SĐT</button></div><input id="warn-note-input" type="text" placeholder="Lý do / ghi chú (vd: Bom hàng, Nợ dai...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-red-500"></div><input id="customer-book-search" placeholder="Tìm SĐT / lý do cảnh báo..." class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm mb-2"><div id="customer-book-list" class="overflow-y-auto max-h-[50vh] space-y-2"></div></div></div>
 <div id="modal-zoom" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200"><img id="zoom-img" class="max-w-full max-h-full object-contain rounded"><button id="btn-zoom-close" class="absolute top-4 right-4 text-white text-3xl"><i class="fa-solid fa-xmark"></i></button></div>
 <div id="toast-container" class="fixed bottom-24 left-3 right-3 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -414,6 +415,7 @@ const DB = {
     getAllCustomers(){return new Promise(resolve=>{const req=DB.db.transaction('customers').objectStore('customers').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});},
     getCustomer(id){return new Promise(resolve=>{const req=DB.db.transaction('customers').objectStore('customers').get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);});},
     putCustomer(customer){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').put(customer);});},
+    deleteCustomer(id){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').delete(id);});},
     clearCustomers(){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').clear();});},
     putReceipt(id, data){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').put({id,data});}); },
     getReceipt(id){ return new Promise(resolve=>{const req=DB.db.transaction('receipts').objectStore('receipts').get(id);req.onsuccess=()=>resolve(req.result?.data||'');req.onerror=()=>resolve('');}); },
@@ -453,7 +455,8 @@ const State = {
     undoTimer: null,
     undoAction: null,
     undoToast: null,
-    currentDetailId: null
+    currentDetailId: null,
+    warnMap: new Map()
 };
 
 function shopKey(value){return String(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
@@ -473,7 +476,25 @@ function refreshGroupTotals(order) {
 }
 function displayedShip(order) { return Array.isArray(order.customers) ? order.customers.reduce((n,c)=>n+(Number(c.ship)||0)+(Number(c.tip)||0),0) : (Number(order.ship)||0)+(Number(order.tip)||0); }
 function customerHeadText(c, i) { const ship = (Number(c.ship)||0)+(Number(c.tip)||0); return `Khách ${i+1} · Hàng ${Utils.formatMoney(c.amount)}k · Ship ${Utils.formatMoney(ship)}k · Tổng thu ${Utils.formatMoney((Number(c.amount)||0)+ship)}k`; }
-function groupNotes(order) { return customerList(order).map((c,i)=>`Khách ${i+1}: ${c.notes||'Không có ghi chú'}`).join('\n'); }
+function groupNotes(order) { return customerList(order).map(c=>c.notes||'').filter(Boolean).join('\n'); }
+function normalizePhone(p) { return String(p||'').replace(/[ .-]/g,'').replace(/^\+84/,'0').trim(); }
+function extractAllPhones(text) { return [...new Set((String(text||'').match(REGEX.phone)||[]).map(normalizePhone))]; }
+function isWarningProfile(c) { return !!(c&&(c.warn||['Bom hàng','Nợ dai','Khó tính'].includes(c.label)||(c.debtCount||0)>=3)); }
+async function refreshWarnCache() { const list=await DB.getAllCustomers(); State.warnMap=new Map(list.filter(c=>isWarningProfile(c)&&!c.id.startsWith('addr:')).map(c=>[c.id,c])); }
+function updateWarnBanner(textarea, bannerEl) {
+    if(!textarea||!bannerEl) return;
+    const matched=extractAllPhones(textarea.value).map(p=>State.warnMap.get(p)).filter(Boolean);
+    textarea.classList.toggle('!border-red-500',matched.length>0);
+    textarea.classList.toggle('ring-2',matched.length>0);
+    textarea.classList.toggle('ring-red-400/50',matched.length>0);
+    if(!matched.length){bannerEl.classList.add('hidden');bannerEl.textContent='';return;}
+    bannerEl.classList.remove('hidden');
+    bannerEl.innerHTML=matched.map(c=>`<div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i><span>CẢNH BÁO SĐT ${Utils.escapeHTML(c.id)}: ${Utils.escapeHTML(c.label||c.address||'Khách thuộc danh sách cảnh báo')}</span></div>`).join('');
+}
+function refreshAllFormWarnings() {
+    updateWarnBanner(els.notes, $('customer-alert'));
+    for(const row of $('extra-customers').querySelectorAll('.extra-customer')) updateWarnBanner(row.querySelector('.extra-notes'), row.querySelector('.extra-alert'));
+}
 
 function sortOrders() {
     State.orders.sort((a, b) => {
@@ -760,7 +781,7 @@ const onPhotoPicked = e => {
             try {
                 const { data: { text } } = await ocrWorker.recognize(blob);
                 const phones = Utils.extractPhones(text);
-                if(phones.length) { els.notes.value = (els.notes.value + '\nSĐT: ' + phones.join(', ')).trim(); UI.renderPhoneBtns(); Utils.toast(`Tìm thấy ${phones.length} SĐT`); }
+                if(phones.length) { els.notes.value = (els.notes.value + '\nSĐT: ' + phones.join(', ')).trim(); UI.renderPhoneBtns(); updateWarnBanner(els.notes, $('customer-alert')); Utils.toast(`Tìm thấy ${phones.length} SĐT`); }
             } catch(e) {} finally { $('ocr-btn').classList.add('hidden'); }
         }, 'image/webp', 0.8);
     };
@@ -808,7 +829,7 @@ const handleTableAction = async (e,isHist)=>{
         els.paid.checked = firstCustomer.paid; els.debt.checked = !!firstCustomer.debt; els.notes.value = firstCustomer.notes||o.notes||""; $('form-multi-customer').checked=Array.isArray(o.customers)&&o.customers.length>1; $('multi-customer-panel').classList.toggle('hidden',!$('form-multi-customer').checked); $('extra-customers').innerHTML=''; if(Array.isArray(o.customers)&&o.customers.length>1){$('form-multi-customer').checked=true;$('multi-customer-panel').classList.remove('hidden');$('extra-customers').innerHTML='';o.customers.slice(1).forEach(c=>addExtraCustomer(c));} $('first-customer-total').textContent=`Khách 1: ${Utils.formatMoney((Number(firstCustomer.amount)||0)+(Number(firstCustomer.ship)||0))}k`; els.total.value = Utils.formatMoney(o.amount + displayedShip(o)); 
         $('btn-cancel').classList.remove('hidden'); $('form-title').textContent = "Chỉnh Sửa Đơn Hàng";
         const editPhoto=o.photo||(o.photoRef?await DB.getReceipt(o.id):''); if(editPhoto) { State.base64Photo = editPhoto; State.photoRemoved=false; $('img-preview').src = editPhoto; $('photo-preview').classList.remove('hidden'); $('photo-status').textContent="Đã nhận 1 ảnh"; }
-        UI.renderPhoneBtns(); updateCheckboxStyle(); UI.switchTab('form'); return;
+        UI.renderPhoneBtns(); updateCheckboxStyle(); refreshAllFormWarnings(); UI.switchTab('form'); return;
     }
     if(e.target.closest('.action-del')) {
         if(confirm("Xóa đơn này?")) { 
@@ -936,8 +957,9 @@ $('md-chk-paid').onchange = async () => {
 els.todayTable.addEventListener('click', e => handleTableAction(e, false)); 
 els.histTable.addEventListener('click', e => handleTableAction(e, true));
 
-const resetForm = () => { els.form.reset(); $('extra-customers').innerHTML=''; $('multi-customer-panel').classList.add('hidden'); State.editId=null; State.base64Photo=""; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; els.total.value='0'; updateCheckboxStyle(); };
+const resetForm = () => { els.form.reset(); $('extra-customers').innerHTML=''; $('multi-customer-panel').classList.add('hidden'); State.editId=null; State.base64Photo=""; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; $('customer-alert').classList.add('hidden'); $('customer-alert').textContent=''; els.notes.classList.remove('!border-red-500','ring-2','ring-red-400/50'); els.total.value='0'; updateCheckboxStyle(); };
 $('btn-cancel').onclick = resetForm;
+els.notes.addEventListener('input', () => updateWarnBanner(els.notes, $('customer-alert')));
 els.notes.addEventListener('input', Utils.debounce(UI.renderPhoneBtns, 500));
 els.address.addEventListener("input", function(){
     const key=this.value.trim().toLowerCase();
@@ -978,10 +1000,12 @@ function addExtraCustomer(values={}) {
     wrap.innerHTML=`<div class="flex justify-between items-center gap-2"><strong class="text-xs">Khách ${n}</strong><span class="extra-total ml-auto text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Tổng thu: ${Utils.formatMoney((Number(values.amount)||0)+(Number(values.ship)||0))}k</span><button type="button" class="remove-customer text-red-500 text-xs font-bold">Xóa</button></div>
       <div class="grid grid-cols-2 gap-2"><input type="text" readonly inputmode="none" class="extra-amount min-w-0 px-2 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-right text-sm font-black cursor-pointer" placeholder="Hàng (k)" value="${Number(values.amount)||''}"><input type="text" readonly inputmode="none" class="extra-ship min-w-0 px-2 py-2.5 rounded-lg border border-orange-200 dark:border-orange-900/50 bg-orange-50/30 dark:bg-orange-950/20 text-orange-600 text-right text-sm font-black cursor-pointer" placeholder="Ship (k)" value="${Number(values.ship)||''}"></div>
       <textarea rows="2" class="extra-notes w-full px-2 py-2 rounded-lg border bg-transparent text-sm" placeholder="Địa chỉ giao / ghi chú / SĐT">${Utils.escapeHTML(values.notes||'')}</textarea>
+      <div class="extra-alert hidden rounded-lg border-2 border-red-500 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2.5 py-1.5 text-xs space-y-1"></div>
       <div class="grid grid-cols-2 gap-2"><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="extra-paid w-4 h-4" ${values.paid?'checked':''}> Đã thu</label><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="extra-debt w-4 h-4" ${values.debt?'checked':''}> Nợ quán</label></div>`;
     wrap.querySelector('.remove-customer').onclick=()=>{wrap.remove(); [...$('extra-customers').children].forEach((el,i)=>el.querySelector('strong').textContent=`Khách ${i+2}`);updateFormTotal();};
-    wrap.addEventListener('input',updateFormTotal);
+    wrap.addEventListener('input', ev => { if(ev.target.classList.contains('extra-notes')) updateWarnBanner(ev.target, wrap.querySelector('.extra-alert')); updateFormTotal(); });
     $('extra-customers').appendChild(wrap);
+    updateWarnBanner(wrap.querySelector('.extra-notes'), wrap.querySelector('.extra-alert'));
 }
 $('form-multi-customer').onchange=()=>{$('multi-customer-panel').classList.toggle('hidden',!$('form-multi-customer').checked); if($('form-multi-customer').checked&&!$('extra-customers').children.length)addExtraCustomer();updateFormTotal();};
 $('btn-add-customer').onclick=()=>{addExtraCustomer();updateFormTotal();};
@@ -1017,7 +1041,8 @@ $('btn-submit').onclick = async () => {
     if(State.base64Photo){await DB.putReceipt(orderToSave.id,State.base64Photo);orderToSave.photoRef=true;}else if(State.photoRemoved){await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(orderToSave.id);orderToSave.photoRef=false;orderToSave.photo='';}
     orderToSave.photo='';
     const profileCustomers = State.editId ? [] : customers;
-    for(const c of profileCustomers){const phones=Utils.extractPhones(c.notes);const keys=phones.length?phones:['addr:'+String(c.notes||'').trim().toLocaleLowerCase().replace(/\s+/g,' ')];for(const key of keys){if(key==='addr:')continue;const profile=await DB.getCustomer(key)||{id:key,deliveredCount:0,debtCount:0,label:''};profile.deliveredCount=(profile.deliveredCount||0)+1;if(c.debt)profile.debtCount=(profile.debtCount||0)+1;profile.lastSeen=Date.now();profile.address=c.notes||'';await DB.putCustomer(profile);}}
+    for(const c of profileCustomers){for(const key of extractAllPhones(c.notes)){const profile=await DB.getCustomer(key);if(!profile)continue;profile.deliveredCount=(profile.deliveredCount||0)+1;if(c.debt)profile.debtCount=(profile.debtCount||0)+1;profile.lastSeen=Date.now();await DB.putCustomer(profile);}}
+    if(!State.editId) await refreshWarnCache();
     await DB.put(orderToSave);
     State.orders = await DB.getAll(); sortOrders();
     Logic.renderToday(); Logic.renderHistory(true); Logic.calcHistStats(); resetForm(); UI.switchTab('today');
@@ -1269,7 +1294,7 @@ $('btn-clean-dup').onclick = async () => {
 $('btn-clear').onclick = async ()=>{
     const confirmText = prompt("Để tránh xóa nhầm, hãy nhập chính xác XOA để xóa toàn bộ dữ liệu:");
     if(confirmText !== "XOA") return Utils.toast("Đã hủy thao tác xóa");
-    await DB.clear(); await DB.clearReceipts(); await DB.clearCustomers();
+    await DB.clear(); await DB.clearReceipts(); await DB.clearCustomers(); State.warnMap.clear();
     State.orders=[];
     Logic.renderToday();
     Logic.renderHistory(true);
@@ -1285,7 +1310,7 @@ $('btn-backup-json').onclick=async()=>{
     else{const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;a.click();URL.revokeObjectURL(url);}
     localStorage.setItem('shipper_last_backup',Date.now());Utils.toast('Đã tạo bản sao lưu JSON');
 };
-$('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);State.orders=await DB.getAll();if(data.settings&&typeof data.settings==='object')for(const [k,v] of Object.entries(data.settings))if(typeof v==='string')localStorage.setItem(k,v);if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
+$('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);await refreshWarnCache();State.orders=await DB.getAll();if(data.settings&&typeof data.settings==='object')for(const [k,v] of Object.entries(data.settings))if(typeof v==='string')localStorage.setItem(k,v);if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
 $('inp-import-shops').onchange = async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1372,8 +1397,10 @@ $('modal-zoom').onclick = (e) => {
     $('modal-zoom').classList.add('opacity-0', 'pointer-events-none');
 };
 
-async function renderCustomerBook(){const list=await DB.getAllCustomers();const q=$('customer-book-search').value.trim().toLowerCase();const filtered=list.filter(c=>!q||c.id.toLowerCase().includes(q)||(c.address||'').toLowerCase().includes(q)||(c.label||'').toLowerCase().includes(q));const box=$('customer-book-list');box.innerHTML='';if(!filtered.length){box.textContent='Chưa có khách phù hợp.';return;}filtered.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).forEach(c=>{const card=document.createElement('div');card.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs';const title=document.createElement('div');title.className='font-bold text-sm';title.textContent=c.id.startsWith('addr:')?(c.address||'Khách theo địa chỉ'):c.id;const meta=document.createElement('div');meta.className='text-slate-500 mt-1';meta.textContent=`${c.deliveredCount||0} đơn ghi nhận · ${c.debtCount||0} lần nợ · ${c.label||'Chưa gắn nhãn'}`;const actions=document.createElement('div');actions.className='flex gap-2 mt-2';const tag=document.createElement('select');tag.className='flex-1 rounded-lg border bg-transparent px-2 py-1';['','Khách VIP','Hay hẹn giờ','Khó tính','Bom hàng','Nợ dai'].forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v||'Chưa gắn nhãn';tag.appendChild(op);});tag.value=c.label||'';tag.onchange=async()=>{c.label=tag.value;await DB.putCustomer(c);await renderCustomerBook();};if(!c.id.startsWith('addr:')){const call=document.createElement('a');call.href=`tel:${c.id}`;call.className='px-3 py-1 rounded-lg bg-emerald-600 text-white';call.textContent='Gọi';actions.append(tag,call);}else actions.append(tag);card.append(title,meta,actions);box.append(card);});}
-$('btn-customer-book').onclick=async()=>{$('customer-book-search').value='';await renderCustomerBook();$('modal-customer-book').classList.remove('opacity-0','pointer-events-none');};
+async function renderCustomerBook(){const list=(await DB.getAllCustomers()).filter(c=>isWarningProfile(c)&&!c.id.startsWith('addr:'));const q=$('customer-book-search').value.trim().toLowerCase();const filtered=list.filter(c=>!q||c.id.toLowerCase().includes(q)||(c.address||'').toLowerCase().includes(q)||(c.label||'').toLowerCase().includes(q));const box=$('customer-book-list');box.innerHTML='';if(!filtered.length){box.textContent='Chưa có SĐT cảnh báo nào.';return;}filtered.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).forEach(c=>{const card=document.createElement('div');card.className='rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/40 dark:bg-red-950/20 p-3 text-xs';const title=document.createElement('div');title.className='font-bold text-sm text-red-600 dark:text-red-400';title.textContent=c.id;const meta=document.createElement('div');meta.className='text-slate-600 dark:text-slate-300 mt-1';meta.textContent=`${c.label||'Cảnh báo'}${c.address&&c.address!==c.label?` · ${c.address}`:''}${c.debtCount?` · ${c.debtCount} lần nợ`:''}`;const actions=document.createElement('div');actions.className='flex gap-2 mt-2';const tag=document.createElement('select');tag.className='flex-1 rounded-lg border bg-white dark:bg-slate-900 px-2 py-1';['Cảnh báo','Bom hàng','Nợ dai','Khó tính'].forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v;tag.appendChild(op);});if(c.label&&!['Cảnh báo','Bom hàng','Nợ dai','Khó tính'].includes(c.label)){const op=document.createElement('option');op.value=c.label;op.textContent=c.label;tag.appendChild(op);}tag.value=c.label||'Cảnh báo';tag.onchange=async()=>{c.label=tag.value;c.warn=true;await DB.putCustomer(c);await refreshWarnCache();refreshAllFormWarnings();await renderCustomerBook();};const call=document.createElement('a');call.href=`tel:${c.id}`;call.className='px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold';call.textContent='Gọi';const del=document.createElement('button');del.type='button';del.className='px-3 py-1 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 font-bold';del.textContent='Xóa';del.onclick=async()=>{await DB.deleteCustomer(c.id);await refreshWarnCache();refreshAllFormWarnings();await renderCustomerBook();Utils.toast('Đã xóa khỏi cảnh báo');};actions.append(tag,call,del);card.append(title,meta,actions);box.append(card);});}
+$('btn-add-warn-phone').onclick=async()=>{const phone=normalizePhone($('warn-phone-input').value);const note=$('warn-note-input').value.trim();if(!/^0\d{8,10}$/.test(phone)){Utils.toast('SĐT không hợp lệ');$('warn-phone-input').focus();return;}const existing=await DB.getCustomer(phone)||{id:phone,deliveredCount:0,debtCount:0};const label=note||existing.label||'Cảnh báo';await DB.putCustomer({...existing,id:phone,warn:true,label,address:note||existing.address||'',lastSeen:Date.now()});await refreshWarnCache();refreshAllFormWarnings();$('warn-phone-input').value='';$('warn-note-input').value='';await renderCustomerBook();Utils.toast('Đã thêm SĐT cảnh báo');};
+['warn-phone-input','warn-note-input'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('btn-add-warn-phone').click();}}));
+$('btn-customer-book').onclick=async()=>{$('customer-book-search').value='';$('warn-phone-input').value='';$('warn-note-input').value='';await renderCustomerBook();$('modal-customer-book').classList.remove('opacity-0','pointer-events-none');};
 $('btn-customer-book-close').onclick=()=>$('modal-customer-book').classList.add('opacity-0','pointer-events-none');
 $('modal-customer-book').onclick=e=>{if(e.target===$('modal-customer-book'))$('modal-customer-book').classList.add('opacity-0','pointer-events-none');};
 $('customer-book-search').oninput=Utils.debounce(renderCustomerBook,200);
@@ -1395,6 +1422,7 @@ window.addEventListener("popstate", () => { if(State.currentTab !== 'today'){ UI
 window.addEventListener('load', async () => {
     try {
         await DB.init();
+        await refreshWarnCache();
         const oldData = localStorage.getItem('anhdq_orders');
         if(oldData) { 
             const parsedOldData = JSON.parse(oldData); 
@@ -1439,8 +1467,9 @@ els.address.addEventListener("keydown", e => {
     $("form-amount").click();
 });
 
-// Enter trong ghi chú là xuống dòng; Ctrl+Enter mới lưu nhanh.
-$("form-notes").addEventListener("keydown", e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('btn-submit').click(); } });
+// Enter trong ghi chú lưu đơn luôn, không xuống dòng.
+$("form-notes").addEventListener("keydown", e => { if(e.key==='Enter'){ e.preventDefault(); $('btn-submit').click(); } });
+$("extra-customers").addEventListener("keydown", e => { if(e.target.classList.contains('extra-notes') && e.key==='Enter'){ e.preventDefault(); $('btn-submit').click(); } });
 
 let incomeChart = null;
 function openIncomeChart(type){
