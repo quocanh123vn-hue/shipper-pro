@@ -246,16 +246,16 @@
 </div>
 
 <!-- Modal Chi Tiết Đơn Hàng (Đã tích hợp checkbox tích đã thu trực tiếp tại trạng thái) -->
-<div id="modal-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
-    <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl transition-transform duration-300 scale-95 border border-slate-100 dark:border-slate-700" id="modal-detail-box">
-        <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2 mb-3">
+<div id="modal-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-hidden overscroll-contain opacity-0 pointer-events-none transition-all duration-300">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-sm max-h-[85vh] flex flex-col overflow-hidden rounded-2xl p-5 shadow-2xl transition-transform duration-300 scale-95 border border-slate-100 dark:border-slate-700" id="modal-detail-box">
+        <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2 mb-3 shrink-0">
             <div>
                 <h3 class="font-bold text-base">Chi Tiết Đơn Hàng</h3>
                 <p id="md-time" class="text-[11px] font-medium text-slate-400"></p>
             </div>
             <button id="btn-md-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex justify-center items-center"><i class="fa-solid fa-xmark text-slate-500"></i></button>
         </div>
-        <div class="text-sm font-medium space-y-2.5">
+        <div id="modal-detail-body" class="text-sm font-medium space-y-2.5 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-0.5">
             <p class="flex items-start gap-1.5"><span class="text-slate-400 shrink-0 w-20">Quán:</span><strong id="md-addr" class="font-bold"></strong></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền hàng:</span><strong id="md-amt" class="font-bold"></strong></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền Ship:</span><strong id="md-ship" class="font-black text-orange-500"></strong></p>
@@ -935,6 +935,8 @@ const handleTableAction = async (e,isHist)=>{
         $('md-img-box').classList.add('hidden');
     }
 
+    $('modal-detail-body').scrollTop = 0;
+    document.body.classList.add('overflow-hidden');
     $('modal-detail').classList.remove('opacity-0', 'pointer-events-none');
     $('modal-detail-box').classList.remove('scale-95');
 };
@@ -1378,16 +1380,16 @@ $('modal-qr').onclick = (e) => {
 $('md-tip-enabled').onchange=async()=>{$('md-tip-amount').classList.toggle('hidden',!$('md-tip-enabled').checked);if(!$('md-tip-enabled').checked){$('md-tip-amount').value='0';$('md-tip-amount').dispatchEvent(new Event('change'));}else $('md-tip-amount').focus();};
 $('md-tip-amount').onchange=async()=>{const o=State.orders.find(x=>x.id===State.currentDetailId);if(!o)return;const tip=Math.max(0,Number($('md-tip-amount').value)||0);if(o.customers){const cs=customerList(o);const oldTip=cs.reduce((n,c)=>n+(Number(c.tip)||0),0);cs[0].tip=Math.max(0,(Number(cs[0].tip)||0)+(tip-oldTip));o.customers=cs;refreshGroupTotals(o);const h=$('md-customers').querySelector('[data-customer-index="0"] .customer-head');if(h)h.textContent=customerHeadText(cs[0],0);}else{o.tip=tip;}await DB.put(o);$('md-ship').textContent=displayedShip(o)+'k';$('md-total').textContent=Utils.formatMoney(o.amount+displayedShip(o))+'k';window.currentAmt=(o.amount+displayedShip(o))*1000;Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();};
 
-$('btn-md-close').onclick = () => { 
-    $('modal-detail').classList.add('opacity-0','pointer-events-none'); 
-    $('modal-detail-box').classList.add('scale-95'); 
+function closeDetailModal() {
+    $('modal-detail').classList.add('opacity-0','pointer-events-none');
+    $('modal-detail-box').classList.add('scale-95');
+    document.body.classList.remove('overflow-hidden');
     State.currentDetailId = null;
-};
+}
+$('btn-md-close').onclick = closeDetailModal;
 $('modal-detail').onclick = (e) => {
     if (e.target !== $('modal-detail')) return;
-    $('modal-detail').classList.add('opacity-0', 'pointer-events-none');
-    $('modal-detail-box').classList.add('scale-95');
-    State.currentDetailId = null;
+    closeDetailModal();
 };
 
 $('md-img').onclick = () => { $('zoom-img').src=$('md-img').src; $('modal-zoom').classList.remove('opacity-0','pointer-events-none'); };
