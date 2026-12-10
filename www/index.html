@@ -123,7 +123,7 @@
                 <label id="lbl-debt" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer font-bold text-xs"><input type="checkbox" id="form-debt" class="w-4 h-4 rounded text-red-600 focus:ring-0 cursor-pointer"> Đang nợ quán</label>
             </div>
             <div>
-                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-camera"></i> Ảnh hóa đơn</label>
+                <label class="text-xs font-bold text-slate-500 uppercase flex items-center gap-1 mb-1.5"><i class="fa-solid fa-camera"></i> <span id="form-photo-label">Ảnh hóa đơn</span></label>
                 <div class="flex gap-3">
                     <label class="flex-1 flex justify-center items-center gap-2 px-4 py-3 rounded-xl border border-dashed border-orange-400 dark:border-orange-500 bg-white dark:bg-slate-800 cursor-pointer text-xs font-semibold text-orange-600 dark:text-orange-400">
                         <i class="fa-solid fa-camera text-base"></i> <span>Chụp ảnh</span>
@@ -149,7 +149,7 @@
             <div class="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/10 p-3 space-y-2">
                 <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" id="form-multi-customer" class="w-4 h-4 rounded text-orange-600"> Lấy thêm khách cùng quán</label>
                 <div id="multi-customer-panel" class="hidden space-y-2">
-                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>Giữ nguyên tên quán. Mỗi khách có tiền hàng, tiền ship và địa chỉ/ghi chú riêng.</span><span id="first-customer-total" class="shrink-0 font-bold text-indigo-600 dark:text-indigo-400"></span></div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>Giữ nguyên tên quán. Mỗi khách có tiền hàng, tiền ship, ảnh hóa đơn và địa chỉ/ghi chú riêng.</span><span id="first-customer-total" class="shrink-0 font-bold text-indigo-600 dark:text-indigo-400"></span></div>
                     <div id="extra-customers" class="space-y-2"></div>
                     <button type="button" id="btn-add-customer" class="w-full py-2 rounded-lg border border-dashed border-orange-400 text-orange-600 dark:text-orange-400 text-xs font-bold"><i class="fa-solid fa-plus"></i> Thêm khách tiếp theo</button>
                 </div>
@@ -419,6 +419,7 @@ const DB = {
     clearCustomers(){return new Promise((resolve,reject)=>{const tx=DB.db.transaction('customers','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('customers').clear();});},
     putReceipt(id, data){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').put({id,data});}); },
     getReceipt(id){ return new Promise(resolve=>{const req=DB.db.transaction('receipts').objectStore('receipts').get(id);req.onsuccess=()=>resolve(req.result?.data||'');req.onerror=()=>resolve('');}); },
+    deleteReceipt(id){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').delete(id);}); },
     getAllReceipts(){ return new Promise(resolve=>{const req=DB.db.transaction('receipts').objectStore('receipts').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);}); },
     clearReceipts(){ return new Promise((resolve,reject)=>{const tx=DB.db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.objectStore('receipts').clear();}); },
     delete(id){
@@ -448,6 +449,7 @@ const State = {
     filterDebt: false,
     filterUnpaid: false,
     base64Photo: "",
+    firstPhotoKey: "",
     photoRemoved: false,
     editId: null,
     historyPage: 1,
@@ -463,6 +465,55 @@ function shopKey(value){return String(value||'').normalize('NFC').trim().replace
 function customerList(order) {
     if (Array.isArray(order.customers) && order.customers.length) return order.customers;
     return [{ amount: Number(order.amount)||0, ship: Number(order.ship)||0, tip: Number(order.tip)||0, notes: order.notes||'', paid: !!order.paid, debt: !!order.debt }];
+}
+function customerPhotoKey(order, customer, index = 0) {
+    if (customer && customer.photoKey) return customer.photoKey;
+    if (index === 0 && order && order.photoRef) return order.id;
+    return '';
+}
+function orderReceiptKeys(order) {
+    if (!order) return [];
+    const keys = new Set();
+    if (order.photoRef) keys.add(order.id);
+    if (Array.isArray(order.customers)) order.customers.forEach((c, i) => { const k = customerPhotoKey(order, c, i); if (k) keys.add(k); });
+    return [...keys];
+}
+async function getCustomerPhoto(order, customer, index = 0) {
+    const key = customerPhotoKey(order, customer, index);
+    if (key) {
+        const data = await DB.getReceipt(key);
+        if (data) return data;
+    }
+    return index === 0 ? (order?.photo || '') : '';
+}
+async function saveOrderPhotos(order, singlePhoto, oldReceiptKeys = []) {
+    if (Array.isArray(order.customers) && order.customers.length > 1) {
+        const usedKeys = new Set(order.customers.filter(c => !c._photo && c.photoKey).map(c => c.photoKey));
+        const stamp = Date.now();
+        for (let i = 0; i < order.customers.length; i++) {
+            const c = order.customers[i];
+            const photo = c._photo || '';
+            delete c._photo;
+            if (photo) {
+                let key = c.photoKey;
+                if (!key || usedKeys.has(key)) key = (i === 0 && !usedKeys.has(order.id)) ? order.id : `${order.id}_${stamp}_${i}`;
+                usedKeys.add(key);
+                await DB.putReceipt(key, photo);
+                c.photoKey = key;
+            } else if (!c.photoKey) {
+                delete c.photoKey;
+            }
+        }
+        order.photoRef = order.customers.some(c => c.photoKey === order.id);
+    } else if (singlePhoto) {
+        await DB.putReceipt(order.id, singlePhoto);
+        order.photoRef = true;
+    } else {
+        order.photoRef = false;
+    }
+    order.photo = '';
+    const activeKeys = new Set(orderReceiptKeys(order));
+    for (const k of oldReceiptKeys) if (!activeKeys.has(k)) await DB.deleteReceipt(k);
 }
 function refreshGroupTotals(order) {
     const cs = customerList(order);
@@ -756,40 +807,101 @@ const Logic = {
 const observer = new IntersectionObserver(entries => { if(entries[0].isIntersecting && State.currentTab === 'history') Logic.renderHistory(); }, { rootMargin: '200px' });
 observer.observe(els.sentinel);
 
-let ocrWorker = null;
-const initOCR = async () => {
-    if(ocrWorker) return;
-    $('ocr-btn').classList.remove('hidden'); $('ocr-btn').innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Khởi tạo...';
-    try { ocrWorker = await Tesseract.createWorker('vie+eng'); await ocrWorker.setParameters({ tessedit_pageseg_mode: '3' }); } catch(e) {}
+let ocrWorker = null, ocrPromise = null;
+const VN_OCR_PHONE_RE = /(?:^|[^\d])((?:(?:\([ \t]*\+?84[ \t]*\)|\+?84)[ \t.\-()]*0?|0)[ \t.\-()]*(?:[35789](?:[ \t.\-()]*\d){8}|2(?:[ \t.\-()]*\d){9}))(?!\d)/g;
+function extractLastVnPhone(text) {
+    if (!text) return '';
+    let last = '', m;
+    VN_OCR_PHONE_RE.lastIndex = 0;
+    while ((m = VN_OCR_PHONE_RE.exec(String(text))) !== null) {
+        let digits = m[1].replace(/\D/g, '');
+        if (/^840\d{9,10}$/.test(digits)) digits = digits.slice(2);
+        else if (/^84\d{9,10}$/.test(digits)) digits = '0' + digits.slice(2);
+        if (/^(?:0[35789]\d{8}|02\d{9})$/.test(digits)) last = digits;
+    }
+    return last;
+}
+function getAndroidMlKitPlugin() {
+    const cap = window.Capacitor;
+    if (!cap?.isNativePlatform?.() || cap?.getPlatform?.() !== 'android') return null;
+    const plugin = cap.Plugins?.CapacitorPluginMlKitTextRecognition;
+    return typeof plugin?.detectText === 'function' ? plugin : null;
+}
+const initOCR = async (btn = $('ocr-btn')) => {
+    if(ocrWorker) return ocrWorker;
+    if(btn){ btn.classList.remove('hidden'); btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Khởi tạo...'; }
+    if(!ocrPromise) ocrPromise = Tesseract.createWorker('vie+eng').then(async w => { await w.setParameters({ tessedit_pageseg_mode: '3' }); ocrWorker = w; return w; }).catch(() => { ocrPromise = null; return null; });
+    return ocrPromise;
 };
+async function runTesseractOCR(cvs, ocrBtn) {
+    const worker = await initOCR(ocrBtn);
+    if (!worker) return '';
+    const blob = await new Promise(res => cvs.toBlob(res, 'image/webp', 0.8));
+    if (!blob) return '';
+    const { data: { text } } = await worker.recognize(blob);
+    return text || '';
+}
+async function recognizeReceiptText(cvs, ocrBtn) {
+    const mlkit = getAndroidMlKitPlugin();
+    if (mlkit) {
+        try {
+            const base64Image = cvs.toDataURL('image/jpeg', 0.9).replace(/^data:image\/[^;]+;base64,/, '');
+            const res = await mlkit.detectText({ base64Image, rotation: 0 });
+            return res?.text || (Array.isArray(res?.blocks) ? res.blocks.map(b => b.text || '').join('\n') : '');
+        } catch (err) {
+            console.warn('ML Kit OCR lỗi, chuyển sang Tesseract:', err);
+        }
+    }
+    try {
+        return await runTesseractOCR(cvs, ocrBtn);
+    } catch (err) {
+        console.warn('OCR lỗi:', err);
+        return '';
+    }
+}
 
 // --- 9. EVENT LISTENERS ---
-const onPhotoPicked = e => {
-    const file = e.target.files[0]; if(!file) return;
-    $('photo-status').textContent = "Đang nén ảnh...";
+function processPhotoFile(file, { statusEl, imgEl, previewEl, ocrBtn, notesEl, alertEl, onReady, onPhones }) {
+    if(!file) return;
+    statusEl.textContent = "Đang nén ảnh...";
+    const objUrl = URL.createObjectURL(file);
     const img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(objUrl); statusEl.textContent = "Thư viện"; Utils.toast("Không đọc được ảnh"); };
     img.onload = async () => {
+        URL.revokeObjectURL(objUrl);
         const cvs = document.createElement('canvas'), ctx = cvs.getContext('2d');
         let w = img.width, h = img.height; if(w > 800) { h = (800/w)*h; w = 800; }
         cvs.width = w; cvs.height = h; ctx.drawImage(img, 0, 0, w, h);
-        State.base64Photo = cvs.toDataURL('image/webp', 0.8); State.photoRemoved=false;
-        $('img-preview').src = State.base64Photo;
-        $('photo-preview').classList.remove('hidden');
-        $('photo-status').textContent = "Đã nhận 1 ảnh";
-        await initOCR();
-        cvs.toBlob(async blob => {
-            try {
-                const { data: { text } } = await ocrWorker.recognize(blob);
-                const phones = Utils.extractPhones(text);
-                if(phones.length) { els.notes.value = (els.notes.value + '\nSĐT: ' + phones.join(', ')).trim(); UI.renderPhoneBtns(); updateWarnBanner(els.notes, $('customer-alert')); Utils.toast(`Tìm thấy ${phones.length} SĐT`); }
-            } catch(e) {} finally { $('ocr-btn').classList.add('hidden'); }
-        }, 'image/webp', 0.8);
+        const dataUrl = cvs.toDataURL('image/webp', 0.8);
+        onReady(dataUrl);
+        imgEl.src = dataUrl;
+        previewEl.classList.remove('hidden');
+        statusEl.textContent = "Đã nhận 1 ảnh";
+        if(ocrBtn){ ocrBtn.classList.remove('hidden'); ocrBtn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-orange-600"></i> Quét...'; }
+        try {
+            const text = await recognizeReceiptText(cvs, ocrBtn);
+            const phone = extractLastVnPhone(text);
+            if(phone && notesEl.isConnected) {
+                if(!extractAllPhones(notesEl.value).includes(phone)) {
+                    notesEl.value = (notesEl.value + '\nSĐT: ' + phone).trim();
+                }
+                if(onPhones) onPhones();
+                updateWarnBanner(notesEl, alertEl);
+                Utils.toast(`Tìm thấy SĐT: ${phone}`);
+            }
+        } catch(e) {} finally { if(ocrBtn) ocrBtn.classList.add('hidden'); }
     };
-    img.src = URL.createObjectURL(file);
-};
+    img.src = objUrl;
+}
+const onPhotoPicked = e => processPhotoFile(e.target.files[0], {
+    statusEl: $('photo-status'), imgEl: $('img-preview'), previewEl: $('photo-preview'),
+    ocrBtn: $('ocr-btn'), notesEl: els.notes, alertEl: $('customer-alert'),
+    onReady: dataUrl => { State.base64Photo = dataUrl; State.photoRemoved = false; },
+    onPhones: UI.renderPhoneBtns
+});
 $('form-photo').addEventListener('change', onPhotoPicked);
 $('form-photo-cam').addEventListener('change', onPhotoPicked);
-$('btn-del-photo').onclick = () => { State.base64Photo=""; State.photoRemoved=true; $('form-photo').value=""; $('form-photo-cam').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; };
+$('btn-del-photo').onclick = () => { State.base64Photo=""; State.firstPhotoKey=""; State.photoRemoved=true; $('form-photo').value=""; $('form-photo-cam').value=""; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; };
 
 const handleTableAction = async (e,isHist)=>{
     const tr = e.target.closest('tr'); if(!tr) return;
@@ -825,18 +937,27 @@ const handleTableAction = async (e,isHist)=>{
         return;
     }
     if(e.target.closest('.action-edit')) {
-        State.editId = id; State.base64Photo=''; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent='Thư viện'; const firstCustomer=customerList(o)[0]; els.address.value = o.address; els.amt.value = firstCustomer.amount; els.ship.value = firstCustomer.ship;
-        els.paid.checked = firstCustomer.paid; els.debt.checked = !!firstCustomer.debt; els.notes.value = firstCustomer.notes||o.notes||""; $('form-multi-customer').checked=Array.isArray(o.customers)&&o.customers.length>1; $('multi-customer-panel').classList.toggle('hidden',!$('form-multi-customer').checked); $('extra-customers').innerHTML=''; if(Array.isArray(o.customers)&&o.customers.length>1){$('form-multi-customer').checked=true;$('multi-customer-panel').classList.remove('hidden');$('extra-customers').innerHTML='';o.customers.slice(1).forEach(c=>addExtraCustomer(c));} $('first-customer-total').textContent=`Khách 1: ${Utils.formatMoney((Number(firstCustomer.amount)||0)+(Number(firstCustomer.ship)||0))}k`; els.total.value = Utils.formatMoney(o.amount + displayedShip(o)); 
+        const cs = customerList(o);
+        const photos = await Promise.all(cs.map((c, i) => getCustomerPhoto(o, c, i)));
+        State.editId = id; State.base64Photo=''; State.firstPhotoKey=''; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent='Thư viện';
+        const firstCustomer = cs[0]; els.address.value = o.address; els.amt.value = firstCustomer.amount; els.ship.value = firstCustomer.ship;
+        els.paid.checked = firstCustomer.paid; els.debt.checked = !!firstCustomer.debt; els.notes.value = firstCustomer.notes||o.notes||"";
+        const isMulti = Array.isArray(o.customers) && o.customers.length > 1;
+        $('form-multi-customer').checked = isMulti; $('multi-customer-panel').classList.toggle('hidden', !isMulti); $('form-photo-label').textContent = isMulti ? 'Ảnh hóa đơn (Khách 1)' : 'Ảnh hóa đơn';
+        $('extra-customers').innerHTML='';
+        if(isMulti) o.customers.slice(1).forEach((c, i) => addExtraCustomer({ ...c, photoKey: customerPhotoKey(o, c, i + 1), photo: photos[i + 1] || '' }));
+        $('first-customer-total').textContent=`Khách 1: ${Utils.formatMoney((Number(firstCustomer.amount)||0)+(Number(firstCustomer.ship)||0))}k`; els.total.value = Utils.formatMoney(o.amount + displayedShip(o)); 
         $('btn-cancel').classList.remove('hidden'); $('form-title').textContent = "Chỉnh Sửa Đơn Hàng";
-        const editPhoto=o.photo||(o.photoRef?await DB.getReceipt(o.id):''); if(editPhoto) { State.base64Photo = editPhoto; State.photoRemoved=false; $('img-preview').src = editPhoto; $('photo-preview').classList.remove('hidden'); $('photo-status').textContent="Đã nhận 1 ảnh"; }
+        if(photos[0]) { State.base64Photo = photos[0]; State.firstPhotoKey = customerPhotoKey(o, firstCustomer, 0); State.photoRemoved=false; $('img-preview').src = photos[0]; $('photo-preview').classList.remove('hidden'); $('photo-status').textContent="Đã nhận 1 ảnh"; }
         UI.renderPhoneBtns(); updateCheckboxStyle(); refreshAllFormWarnings(); UI.switchTab('form'); return;
     }
     if(e.target.closest('.action-del')) {
         if(confirm("Xóa đơn này?")) { 
-            const deleted={...o}; const deletedPhoto=await DB.getReceipt(id);
+            const deleted={...o}; const receiptKeys=orderReceiptKeys(o);
+            const deletedPhotos=(await Promise.all(receiptKeys.map(async k=>[k,await DB.getReceipt(k)]))).filter(([,d])=>d);
             const index=State.orders.findIndex(x=>x.id===id);
             State.orders.splice(index,1);
-            await DB.delete(id); await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(id);
+            await DB.delete(id); for(const k of receiptKeys) await DB.deleteReceipt(k);
             Logic.renderToday();
             Logic.renderHistory(true);
             Logic.calcHistStats();
@@ -845,7 +966,7 @@ const handleTableAction = async (e,isHist)=>{
                 "Đã xóa đơn",
                 async()=>{
                     State.orders.splice(index,0,deleted);
-                    await DB.put(deleted); if(deletedPhoto)await DB.putReceipt(id,deletedPhoto);
+                    await DB.put(deleted); for(const [k,d] of deletedPhotos) await DB.putReceipt(k,d);
                     sortOrders();
                     Logic.renderToday();
                     Logic.renderHistory(true);
@@ -874,14 +995,23 @@ const handleTableAction = async (e,isHist)=>{
     $('md-note').textContent = isGroup ? '' : (groupNotes(o) || 'Không có ghi chú'); $('md-note').parentElement.classList.toggle('hidden',isGroup);
     { const _a=$('md-actions'); if(_a) $('md-img-box').parentNode.insertBefore(_a,$('md-img-box')); }
     const customerBox=$('md-customers'); customerBox.innerHTML=''; customerBox.onclick=null;
-    if(isGroup){o.customers.forEach((c,i)=>{
+    if(isGroup){
+      const groupPhotos = await Promise.all(o.customers.map((c,i) => getCustomerPhoto(o, c, i)));
+      if(State.currentDetailId !== o.id) return;
+      o.customers.forEach((c,i)=>{
       const card=document.createElement('div');card.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2';card.dataset.customerIndex=i;
       const head=document.createElement('div');head.className='font-bold customer-head';head.textContent=customerHeadText(c,i);
       const note=document.createElement('div');note.className='rounded-lg bg-amber-50 dark:bg-slate-700 px-3 py-2 whitespace-pre-wrap';note.textContent=c.notes||'Không có địa chỉ / ghi chú';
       const controls=document.createElement('div');controls.className='flex flex-wrap items-center gap-2';
       const paid=document.createElement('label');paid.className='flex items-center gap-1.5 font-bold text-emerald-700';const chk=document.createElement('input');chk.type='checkbox';chk.checked=!!c.paid;chk.className='w-4 h-4';chk.dataset.action='paid';paid.append(chk,document.createTextNode('Đã thu tiền'));controls.append(paid);
       const debt=document.createElement('button');debt.type='button';debt.dataset.action='debt';debt.className='px-2 py-1 rounded-lg font-bold '+(c.debt?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600');debt.textContent=c.debt?'Trả nợ quán':'Không nợ quán';controls.append(debt);
-      card.append(head,note,controls);customerBox.append(card);
+      card.append(head,note,controls);
+      if(groupPhotos[i]){
+        const img=document.createElement('img');img.src=groupPhotos[i];img.alt=`Ảnh hóa đơn Khách ${i+1}`;img.className='customer-photo w-full h-28 object-cover rounded-lg cursor-zoom-in border border-slate-200 dark:border-slate-700';
+        img.onclick=()=>{ $('zoom-img').src=groupPhotos[i]; $('modal-zoom').classList.remove('opacity-0','pointer-events-none'); };
+        card.append(img);
+      }
+      customerBox.append(card);
     });}
     const clearDebt=$('md-clear-debt');if(clearDebt)clearDebt.onclick=async()=>{o.debt=false;await DB.put(o);Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();$('md-st-debt').textContent='Không nợ';Utils.toast('Đã xóa nợ quán');};
     customerBox.onchange=async ev=>{if(ev.target.dataset.action!=='paid')return;const card=ev.target.closest('[data-customer-index]');if(!card)return;const c=o.customers[Number(card.dataset.customerIndex)];c.paid=ev.target.checked;refreshGroupTotals(o);await DB.put(o);$('md-amt').textContent=o.amount+'k';$('md-ship').textContent=displayedShip(o)+'k';$('md-total').textContent=Utils.formatMoney(o.amount+displayedShip(o))+'k';Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();};
@@ -922,12 +1052,13 @@ const handleTableAction = async (e,isHist)=>{
         };
         customerBox.onclick=async ev=>{
             const btn=ev.target.closest('[data-action="debt"]');
-            if(!btn){ if(ev.target.closest('label,input,#md-actions')) return; const card=ev.target.closest('[data-customer-index]'); if(card) selectCustomer(Number(card.dataset.customerIndex)); return; }
+            if(!btn){ if(ev.target.closest('label,input,#md-actions,.customer-photo')) return; const card=ev.target.closest('[data-customer-index]'); if(card) selectCustomer(Number(card.dataset.customerIndex)); return; }
             const card=btn.closest('[data-customer-index]');const c=o.customers[Number(card.dataset.customerIndex)];c.debt=false;refreshGroupTotals(o);await DB.put(o);btn.textContent='Không nợ quán';btn.className='px-2 py-1 rounded-lg font-bold bg-slate-100 text-slate-600';Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Đã xóa nợ khách này');
         };
     }
 
-    const detailPhoto = o.photo || (o.photoRef ? await DB.getReceipt(o.id) : '');
+    const detailPhoto = isGroup ? '' : await getCustomerPhoto(o, customerList(o)[0], 0);
+    if (State.currentDetailId !== o.id) return;
     if (detailPhoto) {
         $('md-img').src = detailPhoto;
         $('md-img-box').classList.remove('hidden');
@@ -959,7 +1090,7 @@ $('md-chk-paid').onchange = async () => {
 els.todayTable.addEventListener('click', e => handleTableAction(e, false)); 
 els.histTable.addEventListener('click', e => handleTableAction(e, true));
 
-const resetForm = () => { els.form.reset(); $('extra-customers').innerHTML=''; $('multi-customer-panel').classList.add('hidden'); State.editId=null; State.base64Photo=""; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; $('customer-alert').classList.add('hidden'); $('customer-alert').textContent=''; els.notes.classList.remove('!border-red-500','ring-2','ring-red-400/50'); els.total.value='0'; updateCheckboxStyle(); };
+const resetForm = () => { els.form.reset(); $('extra-customers').innerHTML=''; $('multi-customer-panel').classList.add('hidden'); State.editId=null; State.base64Photo=""; State.firstPhotoKey=""; State.photoRemoved=false; $('photo-preview').classList.add('hidden'); $('photo-status').textContent="Thư viện"; $('form-photo-label').textContent="Ảnh hóa đơn"; $('form-title').textContent="Tạo Đơn Hàng Mới"; $('btn-cancel').classList.add('hidden'); $('phone-actions').innerHTML=''; $('customer-alert').classList.add('hidden'); $('customer-alert').textContent=''; els.notes.classList.remove('!border-red-500','ring-2','ring-red-400/50'); els.total.value='0'; updateCheckboxStyle(); };
 $('btn-cancel').onclick = resetForm;
 els.notes.addEventListener('input', () => updateWarnBanner(els.notes, $('customer-alert')));
 els.notes.addEventListener('input', Utils.debounce(UI.renderPhoneBtns, 500));
@@ -993,55 +1124,83 @@ function collectExtraCustomers() {
     return [...$('extra-customers').querySelectorAll('.extra-customer')].map(row => ({
         amount: Utils.parseMoney(row.querySelector('.extra-amount').value),
         ship: Utils.parseMoney(row.querySelector('.extra-ship').value),
-        tip: 0, notes: row.querySelector('.extra-notes').value.trim(), paid: row.querySelector('.extra-paid').checked, debt: row.querySelector('.extra-debt').checked
+        tip: 0, notes: row.querySelector('.extra-notes').value.trim(), paid: row.querySelector('.extra-paid').checked, debt: row.querySelector('.extra-debt').checked,
+        photoKey: row._photoKey || '', _photo: row._photo || ''
     }));
 }
 function addExtraCustomer(values={}) {
     const wrap=document.createElement('div'); wrap.className='extra-customer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 space-y-2';
+    wrap._photo = values.photo || '';
+    wrap._photoKey = values.photoKey || '';
     const n=$('extra-customers').children.length+2;
     wrap.innerHTML=`<div class="flex justify-between items-center gap-2"><strong class="text-xs">Khách ${n}</strong><span class="extra-total ml-auto text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Tổng thu: ${Utils.formatMoney((Number(values.amount)||0)+(Number(values.ship)||0))}k</span><button type="button" class="remove-customer text-red-500 text-xs font-bold">Xóa</button></div>
       <div class="grid grid-cols-2 gap-2"><input type="text" readonly inputmode="none" class="extra-amount min-w-0 px-2 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-right text-sm font-black cursor-pointer" placeholder="Hàng (k)" value="${Number(values.amount)||''}"><input type="text" readonly inputmode="none" class="extra-ship min-w-0 px-2 py-2.5 rounded-lg border border-orange-200 dark:border-orange-900/50 bg-orange-50/30 dark:bg-orange-950/20 text-orange-600 text-right text-sm font-black cursor-pointer" placeholder="Ship (k)" value="${Number(values.ship)||''}"></div>
+      <div class="space-y-1.5">
+        <div class="flex gap-2">
+          <label class="flex-1 flex justify-center items-center gap-1.5 px-2.5 py-2 rounded-lg border border-dashed border-orange-400 dark:border-orange-500 bg-white dark:bg-slate-900 cursor-pointer text-xs font-semibold text-orange-600 dark:text-orange-400"><i class="fa-solid fa-camera"></i> <span>Chụp ảnh</span><input type="file" accept="image/*" capture="environment" class="extra-photo-cam hidden"></label>
+          <label class="flex-1 flex justify-center items-center gap-1.5 px-2.5 py-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-image"></i> <span class="extra-photo-status">Thư viện</span><input type="file" accept="image/*" class="extra-photo hidden"></label>
+          <button type="button" class="extra-ocr-btn hidden px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold"><i class="fa-solid fa-circle-notch animate-spin text-orange-600"></i> Quét...</button>
+        </div>
+        <div class="extra-photo-preview hidden relative w-20 h-20 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"><img class="extra-img-preview w-full h-full object-cover"><button type="button" class="extra-del-photo absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex justify-center items-center"><i class="fa-solid fa-xmark"></i></button></div>
+      </div>
       <textarea rows="2" class="extra-notes w-full px-2 py-2 rounded-lg border bg-transparent text-sm" placeholder="Địa chỉ giao / ghi chú / SĐT">${Utils.escapeHTML(values.notes||'')}</textarea>
       <div class="extra-alert hidden rounded-lg border-2 border-red-500 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2.5 py-1.5 text-xs space-y-1"></div>
       <div class="grid grid-cols-2 gap-2"><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="extra-paid w-4 h-4" ${values.paid?'checked':''}> Đã thu</label><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="extra-debt w-4 h-4" ${values.debt?'checked':''}> Nợ quán</label></div>`;
+    const photoCam = wrap.querySelector('.extra-photo-cam'), photoLib = wrap.querySelector('.extra-photo');
+    const photoStatus = wrap.querySelector('.extra-photo-status'), photoPreview = wrap.querySelector('.extra-photo-preview'), imgPreview = wrap.querySelector('.extra-img-preview'), ocrBtn = wrap.querySelector('.extra-ocr-btn');
+    const onExtraPhoto = ev => processPhotoFile(ev.target.files[0], {
+        statusEl: photoStatus, imgEl: imgPreview, previewEl: photoPreview, ocrBtn,
+        notesEl: wrap.querySelector('.extra-notes'), alertEl: wrap.querySelector('.extra-alert'),
+        onReady: dataUrl => { wrap._photo = dataUrl; }
+    });
+    photoCam.addEventListener('change', onExtraPhoto);
+    photoLib.addEventListener('change', onExtraPhoto);
+    wrap.querySelector('.extra-del-photo').onclick = () => { wrap._photo = ''; wrap._photoKey = ''; photoCam.value = ''; photoLib.value = ''; photoPreview.classList.add('hidden'); photoStatus.textContent = 'Thư viện'; };
+    if(values.photo){ imgPreview.src = values.photo; photoPreview.classList.remove('hidden'); photoStatus.textContent = 'Đã nhận 1 ảnh'; }
     wrap.querySelector('.remove-customer').onclick=()=>{wrap.remove(); [...$('extra-customers').children].forEach((el,i)=>el.querySelector('strong').textContent=`Khách ${i+2}`);updateFormTotal();};
     wrap.addEventListener('input', ev => { if(ev.target.classList.contains('extra-notes')) updateWarnBanner(ev.target, wrap.querySelector('.extra-alert')); updateFormTotal(); });
     $('extra-customers').appendChild(wrap);
     updateWarnBanner(wrap.querySelector('.extra-notes'), wrap.querySelector('.extra-alert'));
 }
-$('form-multi-customer').onchange=()=>{$('multi-customer-panel').classList.toggle('hidden',!$('form-multi-customer').checked); if($('form-multi-customer').checked&&!$('extra-customers').children.length)addExtraCustomer();updateFormTotal();};
+$('form-multi-customer').onchange=()=>{const on=$('form-multi-customer').checked; $('multi-customer-panel').classList.toggle('hidden',!on); $('form-photo-label').textContent=on?'Ảnh hóa đơn (Khách 1)':'Ảnh hóa đơn'; if(on&&!$('extra-customers').children.length)addExtraCustomer();updateFormTotal();};
 $('btn-add-customer').onclick=()=>{addExtraCustomer();updateFormTotal();};
 $('btn-submit').onclick = async () => {
     if(!els.address.value.trim()) return Utils.toast("Vui lòng nhập tên quán!");
     const a = Utils.parseMoney(els.amt.value), s = Utils.parseMoney(els.ship.value);
-    const first = { amount:a, ship:s, tip:0, notes:els.notes.value.trim(), paid:els.paid.checked, debt:els.debt.checked };
+    const first = { amount:a, ship:s, tip:0, notes:els.notes.value.trim(), paid:els.paid.checked, debt:els.debt.checked, photoKey:State.firstPhotoKey||'', _photo:State.base64Photo||'' };
     const customers = [first, ...($('form-multi-customer').checked ? collectExtraCustomers() : [])];
     if(customers.slice(1).some(c=>!c.notes.trim())) return Utils.toast('Hãy nhập địa chỉ giao hàng / ghi chú cho từng khách thêm');
-    let orderToSave;
+    let orderToSave, oldReceiptKeys = [];
     if(State.editId) {
         orderToSave = State.orders.find(o => o.id === State.editId);
         if(!orderToSave) return Utils.toast('Không tìm thấy đơn cần sửa');
+        oldReceiptKeys = orderReceiptKeys(orderToSave);
         const previousCustomers=customerList(orderToSave); customers.forEach((c,i)=>{if(previousCustomers[i])c.tip=Number(previousCustomers[i].tip)||0;});
         orderToSave.customers = customers.length>1 ? customers : undefined;
-        Object.assign(orderToSave, {address:els.address.value.trim(), notes:first.notes, photo:State.base64Photo});
+        Object.assign(orderToSave, {address:els.address.value.trim(), notes:first.notes});
         if(customers.length>1) refreshGroupTotals(orderToSave); else Object.assign(orderToSave,{amount:a,ship:s,tip:Number(first.tip)||0,paid:first.paid,debt:first.debt});
         const sibling=State.orders.find(o=>o.id!==orderToSave.id&&shopKey(o.address)===shopKey(orderToSave.address)&&Math.abs((Number(orderToSave.timestamp)||0)-(Number(o.timestamp)||0))<=300000);
-        if(sibling){orderToSave.customers=[...customerList(sibling),...customerList(orderToSave)];refreshGroupTotals(orderToSave);await DB.delete(sibling.id);await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(sibling.id);State.orders=State.orders.filter(o=>o.id!==sibling.id);}
+        if(sibling){
+            const siblingCustomers=customerList(sibling).map((c,i)=>({...c,photoKey:customerPhotoKey(sibling,c,i)}));
+            orderToSave.customers=[...siblingCustomers,...customers];
+            refreshGroupTotals(orderToSave);
+            await DB.delete(sibling.id);
+            State.orders=State.orders.filter(o=>o.id!==sibling.id);
+        }
         Utils.toast('Đã cập nhật đơn!');
     } else {
         const d = new Date();
-        orderToSave = { id:d.getTime(), date:Utils.formatDate(), time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp:d.getTime(), address:els.address.value.trim(), amount:a, ship:s, tip:0, paid:first.paid, debt:first.debt, notes:first.notes, photo:State.base64Photo };
+        orderToSave = { id:d.getTime(), date:Utils.formatDate(), time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp:d.getTime(), address:els.address.value.trim(), amount:a, ship:s, tip:0, paid:first.paid, debt:first.debt, notes:first.notes, photo:'' };
         if(customers.length>1){orderToSave.customers=customers;refreshGroupTotals(orderToSave);}
         // Tự động gộp đơn cùng tên quán được tạo trong vòng 5 phút.
         const recent = State.orders.find(o => shopKey(o.address)===shopKey(orderToSave.address) && Math.abs(d.getTime()-(Number(o.timestamp)||0))<=300000);
         if(recent) {
-            const oldCustomers=customerList(recent);
+            const oldCustomers=customerList(recent).map((c,i)=>({...c,photoKey:customerPhotoKey(recent,c,i)}));
             recent.customers=[...oldCustomers,...customers]; recent.isGroupMerged=true; refreshGroupTotals(recent); orderToSave=recent;
         } else State.orders.unshift(orderToSave);
         Utils.toast(orderToSave===recent ? 'Đã gộp khách vào đơn cùng quán!' : 'Đã lưu đơn mới!');
     }
-    if(State.base64Photo){await DB.putReceipt(orderToSave.id,State.base64Photo);orderToSave.photoRef=true;}else if(State.photoRemoved){await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(orderToSave.id);orderToSave.photoRef=false;orderToSave.photo='';}
-    orderToSave.photo='';
+    await saveOrderPhotos(orderToSave, State.base64Photo, oldReceiptKeys);
     const profileCustomers = State.editId ? [] : customers;
     for(const c of profileCustomers){for(const key of extractAllPhones(c.notes)){const profile=await DB.getCustomer(key);if(!profile)continue;profile.deliveredCount=(profile.deliveredCount||0)+1;if(c.debt)profile.debtCount=(profile.debtCount||0)+1;profile.lastSeen=Date.now();await DB.putCustomer(profile);}}
     if(!State.editId) await refreshWarnCache();
@@ -1272,13 +1431,13 @@ $('btn-clean-dup').onclick = async () => {
     }
 
     const removedCount = State.orders.length - cleanList.length;
-    const retainedIds=new Set(cleanList.map(o=>o.id));
+    const retainedReceiptKeys=new Set(cleanList.flatMap(orderReceiptKeys));
     if (removedCount === 0) {
         return Utils.toast("Tuyệt vời! Không tìm thấy đơn trùng lặp nào.");
     }
 
     await DB.clear();
-    for(const r of await DB.getAllReceipts())if(!retainedIds.has(r.id))await DB.db.transaction('receipts','readwrite').objectStore('receipts').delete(r.id);
+    for(const r of await DB.getAllReceipts())if(!retainedReceiptKeys.has(r.id))await DB.deleteReceipt(r.id);
     State.orders = cleanList;
     sortOrders();
 

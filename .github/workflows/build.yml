@@ -24,12 +24,22 @@ jobs:
         run: npm run sync:root
 
       - name: Cai thu vien
-        run: npm install
+        run: |
+          npm install
+          PLUGIN_GRADLE="node_modules/@pantrist/capacitor-plugin-ml-kit-text-recognition/android/build.gradle"
+          if [ -f "$PLUGIN_GRADLE" ]; then
+            sed -i 's/jcenter()/mavenCentral()/g' "$PLUGIN_GRADLE"
+          fi
 
       - name: Tao project Android
         run: |
           npx cap add android
           npx cap sync android
+          grep -q "CapacitorPluginMlKitTextRecognition" android/app/src/main/assets/capacitor.plugins.json
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "com.google.mlkit.vision.DEPENDENCIES" "$MANIFEST"; then
+            sed -i 's|</application>|    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />\n    </application>|' "$MANIFEST"
+          fi
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i -E "s/versionName \"[^\"]+\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
