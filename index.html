@@ -723,9 +723,9 @@ function bpFormatK(vnd) {
 
 function bpStripSensitiveSegments(text) {
     return String(text || '')
-        .replace(/(?:^|[|\n])\s*(?:SD|So\s*du|Số\s*dư|Balance)\s*:[^|\n]*/gi, ' ')
+        .replace(/(?:^|[|.\n,\s])(?:SD|So\s*du|Số\s*dư|Balance)\s*:\s*[^|\n]*?(?:\d[\d.,]*\s*(?:VND|VNĐ|đ|₫)?|(?=[|\n]|$))/gi, ' ')
         .replace(/(?:^|[|\n])\s*(?:TU|Từ)\s*:[^|\n]*/gi, ' ')
-        .replace(/(?:^|[|\n])\s*TK\s*[:\s]?[^|\n]*/gi, ' ')
+        .replace(/\bTK\s*[:\s]?\s*[A-Za-z0-9*xX\-]{4,}/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 }

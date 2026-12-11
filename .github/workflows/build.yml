@@ -26,7 +26,7 @@ jobs:
       - name: Kiem tra parser va cu phap JS
         run: |
           node scripts/test-bank-parser.js
-          node -e "const fs=require('fs');const vm=require('vm');const html=fs.readFileSync('www/index.html','utf8');const scripts=[...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc=/.test(m[0]));if(!scripts.length)throw new Error('No inline scripts');scripts.forEach((m,i)=>new vm.Script(m[1],{filename:'inline-script-'+i+'.js'}));console.log('Checked '+scripts.length+' inline scripts OK');"
+          node -e "const fs=require('fs');const vm=require('vm');const html=fs.readFileSync('www/index.html','utf8');const scripts=[...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc=/.test(m[0].slice(0,m[0].indexOf('>'))));if(!scripts.length)throw new Error('No inline scripts');scripts.forEach((m,i)=>new vm.Script(m[1],{filename:'inline-script-'+i+'.js'}));console.log('Checked '+scripts.length+' inline scripts OK');"
 
       - name: Cai thu vien
         run: |

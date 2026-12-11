@@ -65,16 +65,16 @@ const {
 {
   const codes = bpExtractCodes('SP412 0912345678');
   const phones = bpExtractPhones('SP412 0912345678');
-  assert.deepStrictEqual(codes, ['SP412']);
-  assert.deepStrictEqual(phones, ['0912345678']);
+  assert.deepStrictEqual(Array.from(codes), ['SP412']);
+  assert.deepStrictEqual(Array.from(phones), ['0912345678']);
   assert.strictEqual(bpNormalizePhone('+84 912.345.678'), '0912345678');
   assert.strictEqual(bpNormalizePhone('84912345678'), '0912345678');
 }
 
 // (d) Case-insensitive and spaced/dashed codes: "sp 412", "SP-412"
 {
-  assert.deepStrictEqual(bpExtractCodes('ck don sp 412 nha'), ['SP412']);
-  assert.deepStrictEqual(bpExtractCodes('thanh toan SP-412'), ['SP412']);
+  assert.deepStrictEqual(Array.from(bpExtractCodes('ck don sp 412 nha')), ['SP412']);
+  assert.deepStrictEqual(Array.from(bpExtractCodes('thanh toan SP-412')), ['SP412']);
 }
 
 const now = 1797001200000;
@@ -138,8 +138,12 @@ const now = 1797001200000;
 {
   const vcbIn = parseBankNotification('VCB: TK 1234xxxx +150,000 VND luc 11/12/2026 21:15. SD: 9,000,000 VND. Noi dung: SP 88 0987654321', 'com.VCB');
   assert(vcbIn && vcbIn.direction === 'in' && vcbIn.amountVnd === 150000);
-  assert.deepStrictEqual(bpExtractCodes(vcbIn.content), ['SP88']);
-  assert.deepStrictEqual(bpExtractPhones(vcbIn.content), ['0987654321']);
+  assert.deepStrictEqual(Array.from(bpExtractCodes(vcbIn.content)), ['SP88']);
+  assert.deepStrictEqual(Array.from(bpExtractPhones(vcbIn.content)), ['0987654321']);
+
+  const tkHeadIn = parseBankNotification('TK 09xxx888 +150,000 VND luc 21:15 SD: 900,000 VND ND: SP 99', 'com.tpb.mb.gprsandroid');
+  assert(tkHeadIn && tkHeadIn.direction === 'in' && tkHeadIn.amountVnd === 150000);
+  assert.deepStrictEqual(Array.from(bpExtractCodes(tkHeadIn.content)), ['SP99']);
 
   const vcbOut = parseBankNotification('VCB: Ghi no 150,000 VND luc 21:15. Noi dung: Rut tien', 'com.VCB');
   assert.strictEqual(vcbOut, null);

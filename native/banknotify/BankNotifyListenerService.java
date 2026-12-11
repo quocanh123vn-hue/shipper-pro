@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.text.TextUtils;
 
 import org.json.JSONObject;
 
@@ -118,7 +119,7 @@ public class BankNotifyListenerService extends NotificationListenerService {
 
             CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
             if (lines != null) {
-                String joinedSoFar = String.join("\n", parts);
+                String joinedSoFar = TextUtils.join("\n", parts);
                 for (CharSequence line : lines) {
                     String s = charSeqToString(line);
                     if (!s.isEmpty() && !joinedSoFar.contains(s)) {
@@ -130,7 +131,7 @@ public class BankNotifyListenerService extends NotificationListenerService {
         if (parts.isEmpty() && notification.tickerText != null) {
             addUnique(parts, notification.tickerText.toString());
         }
-        return String.join("\n", parts).trim();
+        return TextUtils.join("\n", parts).trim();
     }
 
     private static String charSeqToString(CharSequence cs) {
