@@ -23,6 +23,11 @@ jobs:
       - name: Dong bo file nguon (www la ban chinh)
         run: npm run sync:root
 
+      - name: Kiem tra parser va cu phap JS
+        run: |
+          node scripts/test-bank-parser.js
+          node -e "const fs=require('fs');const vm=require('vm');const html=fs.readFileSync('www/index.html','utf8');const scripts=[...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc=/.test(m[0]));if(!scripts.length)throw new Error('No inline scripts');scripts.forEach((m,i)=>new vm.Script(m[1],{filename:'inline-script-'+i+'.js'}));console.log('Checked '+scripts.length+' inline scripts OK');"
+
       - name: Cai thu vien
         run: |
           npm install
@@ -43,6 +48,20 @@ jobs:
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i -E "s/versionName \"[^\"]+\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Chen plugin BankNotify native
+        run: |
+          node scripts/inject-native.js
+          node scripts/inject-native.js
+          test -f android/app/src/main/java/com/shipper/pro/BankNotifyStore.java
+          test -f android/app/src/main/java/com/shipper/pro/BankNotifyListenerService.java
+          test -f android/app/src/main/java/com/shipper/pro/BankNotifyPlugin.java
+          grep -q "registerPlugin(BankNotifyPlugin.class)" android/app/src/main/java/com/shipper/pro/MainActivity.java
+          grep -q "BankNotifyListenerService" android/app/src/main/AndroidManifest.xml
+          grep -q "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android/app/src/main/AndroidManifest.xml
+          ! grep -qE "QUERY_ALL_PACKAGES|READ_SMS|RECEIVE_SMS" android/app/src/main/AndroidManifest.xml
+          test "$(grep -c 'registerPlugin(BankNotifyPlugin.class)' android/app/src/main/java/com/shipper/pro/MainActivity.java)" -eq 1
+          test "$(grep -c 'BankNotifyListenerService' android/app/src/main/AndroidManifest.xml)" -eq 1
 
       - name: Tao icon
         continue-on-error: true

@@ -188,9 +188,10 @@
                 <div class="relative flex-1"><i class="fa-solid fa-calendar absolute left-3 top-3 text-slate-400 text-xs"></i><input type="date" id="inp-date" class="w-full pl-8 pr-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none"></div>
                 <button id="btn-all-date" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300">Tất cả</button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button id="filter-debt" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-exclamation text-red-500"></i> Đơn nợ quán</button>
-                <button id="filter-unpaid" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-dollar-to-slot text-emerald-500"></i> Khách chưa trả</button>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="filter-debt" class="py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-exclamation text-red-500"></i> Đơn nợ quán</button>
+                <button id="filter-unpaid" class="py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-circle-dollar-to-slot text-emerald-500"></i> Khách chưa trả</button>
+                <button id="filter-review" class="py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-bolt text-sky-500"></i> Chờ đối chiếu</button>
             </div>
         </div>
         <details id="history-tools" class="bg-slate-100 dark:bg-slate-800/50 rounded-xl overflow-hidden">
@@ -211,8 +212,52 @@
                 <label class="w-full py-2.5 px-2 rounded-lg border border-orange-200 dark:border-orange-900/40 bg-orange-50 dark:bg-orange-950/20 text-orange-700 dark:text-orange-300 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"><i class="fa-solid fa-store"></i> Nhập danh sách quán (Auto Pro)<input type="file" id="inp-import-shops" accept=".json,.txt,application/json,text/plain,application/octet-stream" class="hidden"></label>
                 <button id="btn-clean-dup" class="w-full py-2.5 rounded-lg border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-solid fa-broom"></i> Lọc đơn trùng</button>
                 <button id="btn-clear" class="w-full py-2.5 rounded-lg border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-bold flex justify-center items-center gap-1"><i class="fa-regular fa-trash-can"></i> Xóa tất cả dữ liệu</button>
+                <div id="ap-settings-box" class="rounded-xl border border-sky-200 dark:border-sky-900/50 bg-white dark:bg-slate-900/70 p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Tự tick đã thu từ thông báo ngân hàng</span>
+                        <span id="ap-platform-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">APK</span>
+                    </div>
+                    <div id="ap-web-note" class="hidden text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 rounded-lg p-2.5">
+                        Tính năng tự đọc thông báo biến động số dư ngân hàng <strong>chỉ hoạt động trong APK</strong> Android cài trên điện thoại (trình duyệt web không thể đọc thông báo của app khác).
+                    </div>
+                    <div id="ap-apk-controls" class="hidden space-y-2.5">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Chế độ xử lý</div>
+                            <div class="grid grid-cols-3 gap-1.5" id="ap-mode-group">
+                                <button type="button" data-ap-mode="off" class="ap-mode-btn py-2 rounded-lg border text-xs font-bold">Tắt</button>
+                                <button type="button" data-ap-mode="suggest" class="ap-mode-btn py-2 rounded-lg border text-xs font-bold">Chỉ gợi ý</button>
+                                <button type="button" data-ap-mode="auto" class="ap-mode-btn py-2 rounded-lg border text-xs font-bold">Tự tick</button>
+                            </div>
+                        </div>
+                        <div class="rounded-lg bg-slate-50 dark:bg-slate-800/80 p-2 text-[11px] space-y-1.5">
+                            <div id="ap-status-line" class="text-slate-600 dark:text-slate-300 font-semibold">Đang kiểm tra quyền thông báo...</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="btn-ap-perm" class="py-1.5 px-2 rounded-lg bg-sky-600 text-white text-xs font-bold">Cấp quyền</button>
+                                <button type="button" id="btn-ap-battery" class="py-1.5 px-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Tối ưu pin</button>
+                            </div>
+                            <p class="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                Android 13+ cài APK ngoài Play Store có thể bị chặn quyền này: vào <strong>Thông tin ứng dụng</strong> → chọn <strong>menu ba chấm (⋮)</strong> góc trên → <strong>Cho phép cài đặt bị hạn chế</strong>, sau đó bật lại quyền.
+                            </p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-slate-400">App ngân hàng theo dõi</span>
+                                <button type="button" id="btn-ap-refresh" class="text-[11px] font-bold text-sky-600 dark:text-sky-400"><i class="fa-solid fa-rotate"></i> Làm mới</button>
+                            </div>
+                            <div id="ap-bank-list" class="space-y-1.5"></div>
+                            <div class="flex gap-1.5 pt-1">
+                                <select id="ap-add-bank-select" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></select>
+                                <button type="button" id="btn-ap-add-bank" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-bold shrink-0">+ Thêm</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </details>
+        <button type="button" id="btn-ap-inbox" class="hidden w-full py-2.5 px-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Tiền vào chưa khớp</span>
+            <span id="ap-inbox-count" class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black">0</span>
+        </button>
         
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
             <div class="overflow-x-auto hide-scrollbar">
@@ -257,6 +302,7 @@
         </div>
         <div id="modal-detail-body" class="text-sm font-medium space-y-2.5 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-0.5">
             <p class="flex items-start gap-1.5"><span class="text-slate-400 shrink-0 w-20">Quán:</span><strong id="md-addr" class="font-bold"></strong></p>
+            <p id="md-code-row" class="hidden flex items-center gap-1.5"><span class="text-slate-400 shrink-0 w-20">Mã QR:</span><span id="md-code" class="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-black tracking-wide"></span></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền hàng:</span><strong id="md-amt" class="font-bold"></strong></p>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Tiền Ship:</span><strong id="md-ship" class="font-black text-orange-500"></strong></p>
             <div class="rounded-xl bg-orange-50 dark:bg-orange-950/20 p-2 space-y-2">
@@ -269,11 +315,18 @@
             </div>
             <p id="md-paid-row" class="flex items-center gap-1.5 pt-2 border-t border-slate-50 dark:border-slate-700">
                 <span class="text-slate-400 shrink-0 w-20">Trạng thái:</span>
-                <label class="flex items-center gap-2 cursor-pointer select-none font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                <label id="md-paid-label" class="flex items-center gap-2 cursor-pointer select-none font-bold text-xs text-emerald-600 dark:text-emerald-400">
                     <input type="checkbox" id="md-chk-paid" class="w-4 h-4 rounded text-emerald-600 focus:ring-0 cursor-pointer">
-                    <span>Đã thu tiền</span>
+                    <span id="md-paid-text">Đã thu tiền</span>
                 </label>
             </p>
+            <div id="md-autopaid-banner" class="hidden rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 p-2.5 text-xs space-y-2">
+                <div id="md-autopaid-text" class="font-semibold text-sky-800 dark:text-sky-200"></div>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-md-review-ok" class="flex-1 py-1.5 rounded-lg bg-sky-600 text-white font-bold">Đã đối chiếu</button>
+                    <button type="button" id="btn-md-review-undo" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 font-bold">Bỏ tick</button>
+                </div>
+            </div>
             <p class="flex gap-1.5"><span class="text-slate-400 shrink-0 w-20">Nợ quán:</span><span id="md-st-debt"></span></p>
             <div id="md-customers" class="space-y-2"></div>
             <div class="mt-2">
@@ -306,6 +359,16 @@
     </div>
 </div>
 <div id="modal-customer-book" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all"><div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700"><div class="flex justify-between items-center mb-3"><h3 class="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo</h3><button id="btn-customer-book-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div><div class="space-y-2 mb-3 pb-3 border-b border-slate-100 dark:border-slate-700"><div class="flex gap-2"><input id="warn-phone-input" type="tel" inputmode="numeric" placeholder="Nhập SĐT cảnh báo..." class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-red-500"><button id="btn-add-warn-phone" type="button" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-bold shrink-0">+ Thêm SĐT</button></div><input id="warn-note-input" type="text" placeholder="Lý do / ghi chú (vd: Bom hàng, Nợ dai...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-red-500"></div><input id="customer-book-search" placeholder="Tìm SĐT / lý do cảnh báo..." class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm mb-2"><div id="customer-book-list" class="overflow-y-auto max-h-[50vh] space-y-2"></div></div></div>
+<div id="modal-ap-inbox" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700">
+        <div class="flex justify-between items-center mb-3 shrink-0">
+            <h3 class="font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Tiền vào chưa khớp</h3>
+            <button type="button" id="btn-ap-inbox-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2 shrink-0">Chỉ lưu giờ, ngân hàng, số tiền và đoạn nội dung chuyển khoản (tự xóa sau 48 giờ).</p>
+        <div id="ap-inbox-list" class="overflow-y-auto flex-1 min-h-0 space-y-2.5 pr-0.5"></div>
+    </div>
+</div>
 <div id="modal-zoom" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200"><img id="zoom-img" class="max-w-full max-h-full object-contain rounded"><button id="btn-zoom-close" class="absolute top-4 right-4 text-white text-3xl"><i class="fa-solid fa-xmark"></i></button></div>
 <div id="toast-container" class="fixed bottom-24 left-3 right-3 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -448,6 +511,7 @@ const State = {
     calcTarget: null, calcEl: null,
     filterDebt: false,
     filterUnpaid: false,
+    filterReview: false,
     base64Photo: "",
     firstPhotoKey: "",
     photoRemoved: false,
@@ -464,8 +528,384 @@ const State = {
 function shopKey(value){return String(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
 function customerList(order) {
     if (Array.isArray(order.customers) && order.customers.length) return order.customers;
-    return [{ amount: Number(order.amount)||0, ship: Number(order.ship)||0, tip: Number(order.tip)||0, notes: order.notes||'', paid: !!order.paid, debt: !!order.debt }];
+    return [{
+        amount: Number(order.amount)||0,
+        ship: Number(order.ship)||0,
+        tip: Number(order.tip)||0,
+        notes: order.notes||'',
+        paid: !!order.paid,
+        debt: !!order.debt,
+        code: order.code || '',
+        ...(order.autoPaid ? { autoPaid: order.autoPaid } : {})
+    }];
 }
+function hasUnreviewedAutoPaid(order) {
+    return customerList(order).some(c => c.paid && c.autoPaid && !c.autoPaid.reviewed);
+}
+function buildBankAddInfo(code, phone) {
+    const cleanCode = String(code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    const digitsPhone = String(phone || '').replace(/^\+84/, '0').replace(/\D/g, '');
+    return (digitsPhone ? `${cleanCode} ${digitsPhone}` : cleanCode).trim().slice(0, 50);
+}
+function getActiveUnpaidCodes(orders, excludeOrderId = null) {
+    const used = new Set();
+    for (const o of (orders || [])) {
+        if (excludeOrderId != null && o.id === excludeOrderId) continue;
+        for (const c of customerList(o)) {
+            if (!c.paid && c.code) used.add(String(c.code).toUpperCase());
+        }
+    }
+    return used;
+}
+function allocateCustomerCode(usedSet) {
+    let seq = Number(localStorage.getItem('shipper_code_seq') || 0);
+    if (!Number.isFinite(seq) || seq < 0 || seq > 9999) seq = 0;
+    for (let step = 0; step < 9999; step++) {
+        seq = (seq % 9999) + 1;
+        const code = 'SP' + seq;
+        if (!usedSet.has(code)) {
+            usedSet.add(code);
+            localStorage.setItem('shipper_code_seq', String(seq));
+            return code;
+        }
+    }
+    seq = (seq % 9999) + 1;
+    localStorage.setItem('shipper_code_seq', String(seq));
+    return 'SP' + seq;
+}
+async function ensureUniqueUnpaidCodes() {
+    const used = new Set();
+    for (const o of State.orders) {
+        let changed = false;
+        if (Array.isArray(o.customers) && o.customers.length) {
+            for (const c of o.customers) {
+                if (!c.paid && c.code) {
+                    const norm = String(c.code).toUpperCase();
+                    if (used.has(norm)) {
+                        c.code = allocateCustomerCode(used);
+                        changed = true;
+                    } else {
+                        c.code = norm;
+                        used.add(norm);
+                    }
+                }
+            }
+        } else if (!o.paid && o.code) {
+            const norm = String(o.code).toUpperCase();
+            if (used.has(norm)) {
+                o.code = allocateCustomerCode(used);
+                changed = true;
+            } else {
+                o.code = norm;
+                used.add(norm);
+            }
+        }
+        if (changed) await DB.put(o);
+    }
+}
+function clearAutoPaidFlag(target) {
+    if (target && target.autoPaid) delete target.autoPaid;
+}
+function formatAutoPaidVia(via) {
+    if (via === 'code') return 'mã';
+    if (via === 'phone') return 'SĐT';
+    if (via === 'amount') return 'số tiền';
+    if (via === 'manual') return 'chọn tay';
+    return 'thông báo';
+}
+function formatAutoPaidBannerText(ap) {
+    if (!ap) return '';
+    const kAmt = Math.round((Number(ap.amountVnd) || 0) / 1000);
+    const timeStr = ap.txTime || new Date(ap.at || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return `Tự xác nhận từ ${ap.bank || 'Ngân hàng'} lúc ${timeStr} - ${Utils.formatMoney(kAmt)}k - khớp theo ${formatAutoPaidVia(ap.via)}`;
+}
+
+// BEGIN BANKPARSER
+const KNOWN_BANK_PACKAGES = {
+    'com.mbmobile': { label: 'MB Bank', defaultTrusted: true },
+    'com.VCB': { label: 'Vietcombank', defaultTrusted: false },
+    'vn.com.techcombank.bb.app': { label: 'Techcombank', defaultTrusted: false },
+    'com.vnpay.bidv': { label: 'BIDV SmartBanking', defaultTrusted: false },
+    'com.vietinbank.ipay': { label: 'VietinBank iPay', defaultTrusted: false },
+    'mobile.acb.com.vn': { label: 'ACB ONE', defaultTrusted: false },
+    'com.vnpay.Agribank3g': { label: 'Agribank Plus', defaultTrusted: false },
+    'com.vnpay.vpbankonline': { label: 'VPBank NEO', defaultTrusted: false },
+    'com.tpb.mb.gprsandroid': { label: 'TPBank', defaultTrusted: false },
+    'vn.com.sacombank.mbanking': { label: 'Sacombank mBanking', defaultTrusted: false },
+    'com.sacombank.ewallet': { label: 'Sacombank Pay', defaultTrusted: false },
+    'com.vib.myvib2': { label: 'MyVIB', defaultTrusted: false },
+    'com.mservice.momotransfer': { label: 'MoMo', defaultTrusted: false },
+    'vn.com.msb.smartBanking': { label: 'MSB mBank', defaultTrusted: false },
+    'com.hdbank.mobile': { label: 'HDBank', defaultTrusted: false },
+    'com.ocb.omni': { label: 'OCB OMNI', defaultTrusted: false },
+    'com.shb.mbanking': { label: 'SHB Mobile', defaultTrusted: false },
+    'vn.com.seabank.mb1': { label: 'SeABank', defaultTrusted: false },
+    'xyz.be.cake': { label: 'CAKE by VPBank', defaultTrusted: false },
+    'com.timo.vn': { label: 'Timo Digital Bank', defaultTrusted: false }
+};
+
+function bpFoldVi(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .trim();
+}
+
+function bpBankName(pkg, customLabel) {
+    if (customLabel && customLabel !== pkg) return String(customLabel);
+    if (pkg && KNOWN_BANK_PACKAGES[pkg]) return KNOWN_BANK_PACKAGES[pkg].label;
+    return pkg ? String(pkg) : 'Ngân hàng';
+}
+
+function bpParseAmountVnd(rawNumber) {
+    const cleaned = String(rawNumber || '').replace(/[^\d.,]/g, '');
+    if (!cleaned) return 0;
+    const digitsOnly = cleaned.replace(/[.,]/g, '');
+    const val = Number(digitsOnly);
+    return Number.isFinite(val) && val > 0 ? val : 0;
+}
+
+function bpNormalizePhone(raw) {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (/^840\d{8,10}$/.test(digits)) digits = digits.slice(2);
+    else if (/^84\d{8,10}$/.test(digits)) digits = '0' + digits.slice(2);
+    if (/^(?:0[35789]\d{8}|02\d{9})$/.test(digits)) return digits;
+    return '';
+}
+
+function bpExtractPhones(text) {
+    if (!text) return [];
+    const re = /(?:^|[^\d])((?:(?:\+?84)[ .\-()]*(?:0)?|0)[ .\-()]*(?:[35789](?:[ .\-()]*\d){8}|2(?:[ .\-()]*\d){9}))(?!\d)/g;
+    const out = [];
+    const seen = new Set();
+    let m;
+    while ((m = re.exec(String(text))) !== null) {
+        const p = bpNormalizePhone(m[1]);
+        if (p && !seen.has(p)) {
+            seen.add(p);
+            out.push(p);
+        }
+    }
+    return out;
+}
+
+function bpExtractCodes(text) {
+    if (!text) return [];
+    const re = /\bSP[\s\-_]?(\d{1,4})\b/gi;
+    const out = [];
+    const seen = new Set();
+    let m;
+    while ((m = re.exec(String(text))) !== null) {
+        const num = Number(m[1]);
+        if (!Number.isFinite(num) || num <= 0) continue;
+        const code = 'SP' + num;
+        if (!seen.has(code)) {
+            seen.add(code);
+            out.push(code);
+        }
+    }
+    return out;
+}
+
+function bpFormatK(vnd) {
+    const k = Math.round((Number(vnd) || 0) / 1000);
+    return k.toLocaleString('vi-VN') + 'k';
+}
+
+function bpStripSensitiveSegments(text) {
+    return String(text || '')
+        .replace(/(?:^|[|\n])\s*(?:SD|So\s*du|Số\s*dư|Balance)\s*:[^|\n]*/gi, ' ')
+        .replace(/(?:^|[|\n])\s*(?:TU|Từ)\s*:[^|\n]*/gi, ' ')
+        .replace(/(?:^|[|\n])\s*TK\s*[:\s]?[^|\n]*/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function parseBankNotification(text, pkg) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    const bank = bpBankName(pkg);
+
+    // 1. MB Bank pattern: TK ...|GD: +215,000VND 11/12/26 22:00 |SD: ...|TU: ...|ND: ...
+    const gdMatch = raw.match(/(?:^|[|\s\n])GD\s*:\s*([+-])\s*(\d[\d.,]*)\s*(?:VND|VNĐ|đ|₫)(?:\s+(\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?))?/i);
+    if (gdMatch || pkg === 'com.mbmobile') {
+        if (!gdMatch) return null;
+        if (gdMatch[1] !== '+') return null;
+        const amountVnd = bpParseAmountVnd(gdMatch[2]);
+        if (!amountVnd) return null;
+        const txTime = (gdMatch[3] || '').trim();
+        let content = '';
+        const ndMatch = raw.match(/(?:^|[|\n])\s*ND\s*:\s*([\s\S]*)$/i);
+        if (ndMatch) {
+            content = ndMatch[1].split(/\|(?=\s*(?:SD|TU|TK|GD)\s*:)/i)[0].replace(/\s+/g, ' ').trim();
+        }
+        return {
+            direction: 'in',
+            amountVnd,
+            txTime,
+            content,
+            bank: pkg ? bank : 'MB Bank'
+        };
+    }
+
+    // 2. Generic VN bank notification parser
+    let content = '';
+    const contentMatch = raw.match(/(?:^|[|\n;,.\s])(?:ND|Noi\s*dung|Nội\s*dung|Content|Mo\s*ta|Mô\s*tả)\s*:\s*([\s\S]*)$/i);
+    if (contentMatch) {
+        content = contentMatch[1].split(/\|(?=\s*(?:SD|So\s*du|Số\s*dư|TU|TK|GD)\s*:)/i)[0].replace(/\s+/g, ' ').trim();
+    }
+
+    const sanitizedHead = contentMatch ? bpStripSensitiveSegments(raw.slice(0, contentMatch.index)) : bpStripSensitiveSegments(raw);
+    const amountMatch = sanitizedHead.match(/([+-])?\s*(\d[\d.,]*)\s*(?:VND|VNĐ|đ|₫)/i);
+    if (!amountMatch) return null;
+
+    const sign = amountMatch[1] || '';
+    const amountVnd = bpParseAmountVnd(amountMatch[2]);
+    if (!amountVnd) return null;
+
+    const foldedHead = bpFoldVi(sanitizedHead);
+    const hasOutKeyword = /\b(giam|ghi\s*no|tru|rut\s*tien|thanh\s*toan\s*hoa\s*don|chuyen\s*di)\b/.test(foldedHead);
+    const hasInKeyword = /\b(tang|ghi\s*co|nhan|cong)\b/.test(foldedHead);
+
+    if (sign === '-' || (hasOutKeyword && sign !== '+')) return null;
+    if (sign !== '+' && (!hasInKeyword || hasOutKeyword)) return null;
+
+    const timeMatch = sanitizedHead.match(/(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+\d{1,2}:\d{2}(?::\d{2})?|\d{1,2}:\d{2}(?::\d{2})?)/);
+    const txTime = timeMatch ? timeMatch[1].trim() : '';
+
+    return {
+        direction: 'in',
+        amountVnd,
+        txTime,
+        content,
+        bank
+    };
+}
+
+function bpCollectUnpaidTargets(orders) {
+    const targets = [];
+    for (const o of (orders || [])) {
+        if (!o) continue;
+        const isGroup = Array.isArray(o.customers) && o.customers.length > 0;
+        const list = isGroup ? o.customers : [{
+            amount: Number(o.amount) || 0,
+            ship: Number(o.ship) || 0,
+            tip: Number(o.tip) || 0,
+            notes: o.notes || '',
+            paid: !!o.paid,
+            code: o.code || ''
+        }];
+        for (let i = 0; i < list.length; i++) {
+            const c = list[i];
+            if (!c || c.paid) continue;
+            const totalK = (Number(c.amount) || 0) + (Number(c.ship) || 0) + (Number(c.tip) || 0);
+            const totalVnd = Math.round(totalK * 1000);
+            if (totalVnd <= 0) continue;
+            targets.push({
+                orderId: o.id,
+                customerIndex: isGroup ? i : -1,
+                isGroup,
+                customerLabel: isGroup ? `Khách ${i + 1}` : '',
+                address: o.address || '',
+                notes: c.notes || '',
+                code: String(c.code || '').toUpperCase(),
+                phones: bpExtractPhones(c.notes || ''),
+                totalK,
+                totalVnd,
+                timestamp: Number(o.timestamp) || 0
+            });
+        }
+    }
+    return targets;
+}
+
+function matchBankTransfer(parsed, orders, nowMs = Date.now()) {
+    if (!parsed || parsed.direction !== 'in' || !(parsed.amountVnd > 0)) {
+        return { status: 'ignore', via: 'none', candidates: [] };
+    }
+    const unpaid = bpCollectUnpaidTargets(orders);
+    const content = parsed.content || '';
+    const amountVnd = parsed.amountVnd;
+
+    // (a) Match by customer code in ND
+    const codes = bpExtractCodes(content);
+    if (codes.length > 0) {
+        const codeSet = new Set(codes);
+        const byCode = unpaid.filter(t => t.code && codeSet.has(t.code));
+        if (byCode.length === 1 && byCode[0].totalVnd === amountVnd) {
+            return { status: 'certain', via: 'code', match: byCode[0], candidates: byCode };
+        }
+        if (byCode.length > 0) {
+            const withDiff = byCode.map(t => ({
+                ...t,
+                diffText: t.totalVnd === amountVnd ? '' : `nhận ${bpFormatK(amountVnd)} / cần ${bpFormatK(t.totalVnd)}`
+            }));
+            return {
+                status: 'suggest',
+                via: 'code',
+                reason: byCode.some(t => t.totalVnd !== amountVnd) ? 'amount_mismatch' : 'multiple_matches',
+                diffText: withDiff[0].diffText || '',
+                candidates: withDiff
+            };
+        }
+        return { status: 'unmatched', via: 'code', reason: 'code_not_unpaid', candidates: [] };
+    }
+
+    // (b) Match by phone number in ND
+    const phones = bpExtractPhones(content);
+    if (phones.length > 0) {
+        const phoneSet = new Set(phones);
+        const byPhone = unpaid.filter(t => t.phones.some(p => phoneSet.has(p)));
+        if (byPhone.length === 1 && byPhone[0].totalVnd === amountVnd) {
+            return { status: 'certain', via: 'phone', match: byPhone[0], candidates: byPhone };
+        }
+        if (byPhone.length > 0) {
+            const withDiff = byPhone.map(t => ({
+                ...t,
+                diffText: t.totalVnd === amountVnd ? '' : `nhận ${bpFormatK(amountVnd)} / cần ${bpFormatK(t.totalVnd)}`
+            }));
+            return {
+                status: 'suggest',
+                via: 'phone',
+                reason: byPhone.some(t => t.totalVnd !== amountVnd) ? 'amount_mismatch' : 'multiple_matches',
+                diffText: withDiff[0].diffText || '',
+                candidates: withDiff
+            };
+        }
+    }
+
+    // (c) Fallback: match by exact amount only
+    const byAmount = unpaid.filter(t => t.totalVnd === amountVnd);
+    if (byAmount.length === 1 && byAmount[0].timestamp > 0 && (nowMs - byAmount[0].timestamp) <= 86400000) {
+        return { status: 'certain', via: 'amount', match: byAmount[0], candidates: byAmount };
+    }
+    if (byAmount.length > 0) {
+        return {
+            status: 'suggest',
+            via: 'amount',
+            reason: byAmount.length > 1 ? 'multiple_matches' : 'older_than_24h',
+            candidates: byAmount
+        };
+    }
+
+    return { status: 'unmatched', via: 'none', candidates: [] };
+}
+
+function buildBankDedupeKey(bank, amountVnd, txTime, ts) {
+    const cleanTime = String(txTime || '').trim();
+    let minuteKey = '';
+    const m = cleanTime.match(/^(\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2})/);
+    if (m) {
+        minuteKey = m[1];
+    } else {
+        const d = new Date(Number(ts) || Date.now());
+        minuteKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    return `${String(bank || '').toLowerCase()}|${Number(amountVnd) || 0}|${minuteKey}`;
+}
+// END BANKPARSER
 function customerPhotoKey(order, customer, index = 0) {
     if (customer && customer.photoKey) return customer.photoKey;
     if (index === 0 && order && order.photoRef) return order.id;
@@ -568,8 +1008,8 @@ function showUndoToast(icon, message, undoFn){
     toast.innerHTML=`
         <div class="flex items-center justify-between px-4 py-3">
             <div class="flex items-center gap-2">
-                <span class="text-lg">${icon}</span>
-                <span class="font-semibold text-sm">${message}</span>
+                <span class="text-lg">${Utils.escapeHTML(icon)}</span>
+                <span class="font-semibold text-sm">${Utils.escapeHTML(message)}</span>
             </div>
             <button id="undo-btn" class="text-orange-400 font-bold text-sm">HOÀN TÁC</button>
         </div>
@@ -626,16 +1066,26 @@ const UI = {
         const tr = document.createElement('tr'); 
         const shipValue = displayedShip(o);
         const total = o.amount + shipValue;
-        const bg = o.debt ? "bg-red-200 dark:bg-red-900/50 border-l-4 border-l-red-800 border-b-red-300" : "hover:bg-slate-50 dark:hover:bg-slate-800/30 border-b border-slate-100 dark:border-slate-700/40";
+        const isReviewRow = !o.debt && hasUnreviewedAutoPaid(o);
+        const bg = o.debt
+            ? "bg-red-200 dark:bg-red-900/50 border-l-4 border-l-red-800 border-b-red-300"
+            : isReviewRow
+                ? "bg-sky-50 dark:bg-sky-950/30 border-l-4 border-l-sky-500 hover:bg-sky-100/70 dark:hover:bg-sky-950/50 border-b border-sky-100 dark:border-sky-900/40"
+                : "hover:bg-slate-50 dark:hover:bg-slate-800/30 border-b border-slate-100 dark:border-slate-700/40";
         tr.className = `${bg} cursor-pointer transition-colors text-xs select-none`;
         tr.dataset.id = o.id;
+        const paidCellHtml = isHist && o.debt
+            ? '<button type="button" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-[10px] font-black">NỢ</button>'
+            : isReviewRow
+                ? `<span class="inline-flex items-center justify-center gap-0.5 text-sky-600 dark:text-sky-400 font-black"><input type="checkbox" ${o.paid?'checked':''} class="pointer-events-none w-4 h-4 rounded accent-sky-600 border-sky-400"><span>⚡</span></span>`
+                : `<input type="checkbox" ${o.paid?'checked':''} class="pointer-events-none w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-600">`;
         tr.innerHTML = `
             <td class="py-3 px-2 text-center text-slate-400 leading-tight">${Utils.escapeHTML(o.time)}${isHist?`<br><span class="text-[9px] opacity-70">${Utils.escapeHTML(String(o.date||'').slice(5))}</span>`:''}</td>
             <td class="py-3 px-1.5 font-bold truncate max-w-[110px] dark:text-white">${Utils.escapeHTML(o.address)}${Array.isArray(o.customers)&&o.customers.length>1?` <span class="text-[9px] text-orange-600">(${o.customers.length} khách)</span>`:""}</td>
             <td class="py-3 px-1.5 text-right font-medium dark:text-slate-300">${o.amount||'-'}</td>
             <td class="py-3 px-1.5 text-right font-black text-orange-600 bg-orange-50/30 dark:bg-orange-950/10">${shipValue||'-'}</td>
             <td class="py-3 px-1.5 text-right font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50/10 dark:bg-indigo-950/5">${total||'-'}</td>
-            <td class="py-3 px-1.5 text-center ${isHist&&o.debt?'action-debt-clear':'action-paid'}">${isHist&&o.debt?'<button type="button" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-[10px] font-black">NỢ</button>':`<input type="checkbox" ${o.paid?'checked':''} class="pointer-events-none w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-600">`}</td>
+            <td class="py-3 px-1.5 text-center ${isHist&&o.debt?'action-debt-clear':'action-paid'}">${paidCellHtml}</td>
             <td class="py-3 px-1.5 text-center action-edit"><i class="fa-regular fa-pen-to-square text-slate-400 p-2 hover:text-orange-500 pointer-events-none"></i></td>
             ${isHist ? `<td class="py-3 px-1.5 text-center action-del"><i class="fa-regular fa-trash-can text-slate-300 p-2 hover:text-red-500 pointer-events-none"></i></td>` : ''}
         `;
@@ -739,10 +1189,11 @@ const Logic = {
         if(reset) {
             let list = State.orders;
             const q = $('inp-search').value.toLowerCase().trim(), d = $('inp-date').value;
-            if(q) list = list.filter(o => (o.address||"").toLowerCase().includes(q) || groupNotes(o).toLowerCase().includes(q) || Utils.extractPhones(groupNotes(o)).some(p=>p.includes(q.replace(/[ .-]/g,""))));
+            if(q) list = list.filter(o => (o.address||"").toLowerCase().includes(q) || groupNotes(o).toLowerCase().includes(q) || customerList(o).some(c=>(c.code||"").toLowerCase().includes(q)) || Utils.extractPhones(groupNotes(o)).some(p=>p.includes(q.replace(/[ .-]/g,""))));
             if(d) list = list.filter(o => o.date === d);
             if(State.filterDebt) list = list.filter(o => o.debt);
             if(State.filterUnpaid) list = list.filter(o => !o.paid);
+            if(State.filterReview) list = list.filter(o => hasUnreviewedAutoPaid(o));
             State.filteredCache = list; State.historyPage = 1; 
             els.histTable.innerHTML='';
             $('history-empty').classList.toggle('hidden', list.length>0);
@@ -917,10 +1368,14 @@ const handleTableAction = async (e,isHist)=>{
     }
     if (e.target.closest(".action-paid") && !(Array.isArray(o.customers) && o.customers.length > 1)) {
         const oldPaid=o.paid;
+        const oldAutoPaid = o.autoPaid ? { ...o.autoPaid } : null;
+        const oldCustAutoPaid = o.customers ? o.customers.map(c => c.autoPaid ? { ...c.autoPaid } : null) : null;
         o.paid=!o.paid;
-        if(o.customers)o.customers.forEach(c=>{c.paid=o.paid;});
+        clearAutoPaidFlag(o);
+        if(o.customers)o.customers.forEach(c=>{c.paid=o.paid;clearAutoPaidFlag(c);});
         await DB.put(o);
-        e.target.closest(".action-paid").querySelector("input").checked=o.paid;
+        const chk = e.target.closest(".action-paid").querySelector("input");
+        if (chk) chk.checked = o.paid;
         Logic.renderToday();
         Logic.renderHistory(true);
         Logic.calcHistStats();
@@ -928,7 +1383,9 @@ const handleTableAction = async (e,isHist)=>{
             o.paid?"✔":"↩",
             o.paid?"Đã đánh dấu đã thu":"Đã bỏ đánh dấu",
             async()=>{
-                o.paid=oldPaid;if(o.customers)o.customers.forEach(c=>{c.paid=oldPaid;});
+                o.paid=oldPaid;
+                if (oldAutoPaid) o.autoPaid = oldAutoPaid; else delete o.autoPaid;
+                if(o.customers)o.customers.forEach((c,idx)=>{c.paid=oldPaid;if(oldCustAutoPaid&&oldCustAutoPaid[idx])c.autoPaid=oldCustAutoPaid[idx];else delete c.autoPaid;});
                 await DB.put(o);
                 Logic.renderToday();
                 Logic.renderHistory(true);
@@ -978,18 +1435,55 @@ const handleTableAction = async (e,isHist)=>{
     }
     
     // Mở hộp thoại chi tiết đơn hàng
+    await openOrderDetail(o.id);
+};
+
+async function openOrderDetail(orderId) {
+    const o = State.orders.find(x => x.id === orderId);
+    if (!o) return;
     State.currentDetailId = o.id;
-    $('md-time').textContent = `${o.date} lúc ${o.time}`; 
+    $('md-time').textContent = `${o.date} lúc ${o.time}`;
     $('md-addr').textContent = o.address;
-    $('md-amt').textContent = o.amount + 'k'; 
-    $('md-ship').textContent = displayedShip(o) + 'k'; 
+    $('md-amt').textContent = o.amount + 'k';
+    $('md-ship').textContent = displayedShip(o) + 'k';
     $('md-total').textContent = Utils.formatMoney(o.amount + displayedShip(o)) + 'k';
     const totalTip=customerList(o).reduce((n,c)=>n+(Number(c.tip)||0),0); $('md-tip-enabled').checked = totalTip>0; $('md-tip-amount').value=totalTip; $('md-tip-amount').classList.toggle('hidden',!$('md-tip-enabled').checked);
     
-    // Gán trạng thái đã thu vào checkbox trong modal
-    $('md-chk-paid').checked = o.paid;
-
     const isGroup=Array.isArray(o.customers)&&o.customers.length>1;
+    // Gán trạng thái đã thu vào checkbox và banner tự đối chiếu trong modal
+    const singleAutoPaid = !isGroup && o.paid && o.autoPaid ? o.autoPaid : null;
+    const singleUnreviewed = !!(singleAutoPaid && !singleAutoPaid.reviewed);
+    $('md-chk-paid').checked = o.paid;
+    $('md-paid-label').className = singleUnreviewed
+        ? 'flex items-center gap-2 cursor-pointer select-none font-bold text-xs text-sky-600 dark:text-sky-400'
+        : 'flex items-center gap-2 cursor-pointer select-none font-bold text-xs text-emerald-600 dark:text-emerald-400';
+    $('md-chk-paid').className = singleUnreviewed
+        ? 'w-4 h-4 rounded accent-sky-600 focus:ring-0 cursor-pointer'
+        : 'w-4 h-4 rounded text-emerald-600 focus:ring-0 cursor-pointer';
+    $('md-paid-text').textContent = singleUnreviewed ? '⚡ Đã thu (tự động)' : 'Đã thu tiền';
+    $('md-code-row').classList.toggle('hidden', isGroup || !o.code);
+    $('md-code').textContent = o.code || '';
+    $('md-autopaid-banner').classList.toggle('hidden', !singleUnreviewed);
+    if (singleUnreviewed) {
+        $('md-autopaid-text').textContent = formatAutoPaidBannerText(singleAutoPaid);
+        $('btn-md-review-ok').onclick = async () => {
+            if (o.autoPaid) o.autoPaid.reviewed = true;
+            await DB.put(o);
+            Logic.renderToday(); Logic.renderHistory(true); Logic.calcHistStats();
+            await openOrderDetail(o.id);
+            Utils.toast('Đã đối chiếu');
+        };
+        $('btn-md-review-undo').onclick = async () => {
+            o.paid = false;
+            clearAutoPaidFlag(o);
+            if (o.customers && o.customers[0]) { o.customers[0].paid = false; clearAutoPaidFlag(o.customers[0]); }
+            await DB.put(o);
+            Logic.renderToday(); Logic.renderHistory(true); Logic.calcHistStats();
+            await openOrderDetail(o.id);
+            Utils.toast('Đã bỏ tick');
+        };
+    }
+
     $('md-st-debt').innerHTML = !isGroup && o.debt ? `<button id="md-clear-debt" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-xs font-bold">Đang nợ quán · Bấm để trả nợ</button>` : (!isGroup?'Không nợ':'');
     $('md-paid-row').classList.toggle('hidden',isGroup); $('md-st-debt').parentElement.classList.toggle('hidden',isGroup);
     $('md-note').textContent = isGroup ? '' : (groupNotes(o) || 'Không có ghi chú'); $('md-note').parentElement.classList.toggle('hidden',isGroup);
@@ -999,13 +1493,25 @@ const handleTableAction = async (e,isHist)=>{
       const groupPhotos = await Promise.all(o.customers.map((c,i) => getCustomerPhoto(o, c, i)));
       if(State.currentDetailId !== o.id) return;
       o.customers.forEach((c,i)=>{
-      const card=document.createElement('div');card.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2';card.dataset.customerIndex=i;
+      const custUnreviewed = !!(c.paid && c.autoPaid && !c.autoPaid.reviewed);
+      const card=document.createElement('div');card.className='rounded-xl border p-3 text-xs space-y-2 '+(custUnreviewed?'border-sky-300 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/20':'border-slate-200 dark:border-slate-700');card.dataset.customerIndex=i;
+      const headRow=document.createElement('div');headRow.className='flex items-center justify-between gap-2';
       const head=document.createElement('div');head.className='font-bold customer-head';head.textContent=customerHeadText(c,i);
+      headRow.append(head);
+      if(c.code){const codeBadge=document.createElement('span');codeBadge.className='customer-code-badge shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-black';codeBadge.textContent=c.code;headRow.append(codeBadge);}
       const note=document.createElement('div');note.className='rounded-lg bg-amber-50 dark:bg-slate-700 px-3 py-2 whitespace-pre-wrap';note.textContent=c.notes||'Không có địa chỉ / ghi chú';
       const controls=document.createElement('div');controls.className='flex flex-wrap items-center gap-2';
-      const paid=document.createElement('label');paid.className='flex items-center gap-1.5 font-bold text-emerald-700';const chk=document.createElement('input');chk.type='checkbox';chk.checked=!!c.paid;chk.className='w-4 h-4';chk.dataset.action='paid';paid.append(chk,document.createTextNode('Đã thu tiền'));controls.append(paid);
+      const paid=document.createElement('label');paid.className='flex items-center gap-1.5 font-bold '+(custUnreviewed?'text-sky-600 dark:text-sky-400':'text-emerald-700 dark:text-emerald-400');const chk=document.createElement('input');chk.type='checkbox';chk.checked=!!c.paid;chk.className='w-4 h-4 '+(custUnreviewed?'accent-sky-600':'');chk.dataset.action='paid';paid.append(chk,document.createTextNode(custUnreviewed?'⚡ Đã thu (tự động)':'Đã thu tiền'));controls.append(paid);
       const debt=document.createElement('button');debt.type='button';debt.dataset.action='debt';debt.className='px-2 py-1 rounded-lg font-bold '+(c.debt?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600');debt.textContent=c.debt?'Trả nợ quán':'Không nợ quán';controls.append(debt);
-      card.append(head,note,controls);
+      card.append(headRow,note,controls);
+      if(custUnreviewed){
+        const apBox=document.createElement('div');apBox.className='rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 p-2 space-y-1.5';
+        const apTxt=document.createElement('div');apTxt.className='font-semibold text-sky-800 dark:text-sky-200';apTxt.textContent=formatAutoPaidBannerText(c.autoPaid);
+        const apBtns=document.createElement('div');apBtns.className='flex gap-2';
+        const okBtn=document.createElement('button');okBtn.type='button';okBtn.dataset.action='review-ok';okBtn.className='flex-1 py-1 rounded-lg bg-sky-600 text-white font-bold';okBtn.textContent='Đã đối chiếu';
+        const undoBtn=document.createElement('button');undoBtn.type='button';undoBtn.dataset.action='review-undo';undoBtn.className='px-2.5 py-1 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 font-bold';undoBtn.textContent='Bỏ tick';
+        apBtns.append(okBtn,undoBtn);apBox.append(apTxt,apBtns);card.append(apBox);
+      }
       if(groupPhotos[i]){
         const img=document.createElement('img');img.src=groupPhotos[i];img.alt=`Ảnh hóa đơn Khách ${i+1}`;img.className='customer-photo w-full h-28 object-cover rounded-lg cursor-zoom-in border border-slate-200 dark:border-slate-700';
         img.onclick=()=>{ $('zoom-img').src=groupPhotos[i]; $('modal-zoom').classList.remove('opacity-0','pointer-events-none'); };
@@ -1014,7 +1520,7 @@ const handleTableAction = async (e,isHist)=>{
       customerBox.append(card);
     });}
     const clearDebt=$('md-clear-debt');if(clearDebt)clearDebt.onclick=async()=>{o.debt=false;await DB.put(o);Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();$('md-st-debt').textContent='Không nợ';Utils.toast('Đã xóa nợ quán');};
-    customerBox.onchange=async ev=>{if(ev.target.dataset.action!=='paid')return;const card=ev.target.closest('[data-customer-index]');if(!card)return;const c=o.customers[Number(card.dataset.customerIndex)];c.paid=ev.target.checked;refreshGroupTotals(o);await DB.put(o);$('md-amt').textContent=o.amount+'k';$('md-ship').textContent=displayedShip(o)+'k';$('md-total').textContent=Utils.formatMoney(o.amount+displayedShip(o))+'k';Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();};
+    customerBox.onchange=async ev=>{if(ev.target.dataset.action!=='paid')return;const card=ev.target.closest('[data-customer-index]');if(!card)return;const c=o.customers[Number(card.dataset.customerIndex)];c.paid=ev.target.checked;clearAutoPaidFlag(c);refreshGroupTotals(o);await DB.put(o);$('md-amt').textContent=o.amount+'k';$('md-ship').textContent=displayedShip(o)+'k';$('md-total').textContent=Utils.formatMoney(o.amount+displayedShip(o))+'k';Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();await openOrderDetail(o.id);};
     window.currentCustomerRef = null;
     const actions = $('md-actions');
     const placeActions = (phone, amtK, addr, cust) => {
@@ -1051,8 +1557,12 @@ const handleTableAction = async (e,isHist)=>{
             placeActions(Utils.extractPhones(notes).at(-1)||"", amtK, notes, c);
         };
         customerBox.onclick=async ev=>{
+            const reviewOk=ev.target.closest('[data-action="review-ok"]');
+            if(reviewOk){const card=reviewOk.closest('[data-customer-index]');const c=o.customers[Number(card.dataset.customerIndex)];if(c&&c.autoPaid)c.autoPaid.reviewed=true;await DB.put(o);Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();await openOrderDetail(o.id);Utils.toast('Đã đối chiếu');return;}
+            const reviewUndo=ev.target.closest('[data-action="review-undo"]');
+            if(reviewUndo){const card=reviewUndo.closest('[data-customer-index]');const c=o.customers[Number(card.dataset.customerIndex)];if(c){c.paid=false;clearAutoPaidFlag(c);}refreshGroupTotals(o);await DB.put(o);Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();await openOrderDetail(o.id);Utils.toast('Đã bỏ tick');return;}
             const btn=ev.target.closest('[data-action="debt"]');
-            if(!btn){ if(ev.target.closest('label,input,#md-actions,.customer-photo')) return; const card=ev.target.closest('[data-customer-index]'); if(card) selectCustomer(Number(card.dataset.customerIndex)); return; }
+            if(!btn){ if(ev.target.closest('label,input,button,#md-actions,.customer-photo')) return; const card=ev.target.closest('[data-customer-index]'); if(card) selectCustomer(Number(card.dataset.customerIndex)); return; }
             const card=btn.closest('[data-customer-index]');const c=o.customers[Number(card.dataset.customerIndex)];c.debt=false;refreshGroupTotals(o);await DB.put(o);btn.textContent='Không nợ quán';btn.className='px-2 py-1 rounded-lg font-bold bg-slate-100 text-slate-600';Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Đã xóa nợ khách này');
         };
     }
@@ -1079,11 +1589,13 @@ $('md-chk-paid').onchange = async () => {
     if (!o) return;
     
     o.paid = $('md-chk-paid').checked;
-    if(o.customers) o.customers[0].paid=o.paid;
+    clearAutoPaidFlag(o);
+    if(o.customers) { o.customers[0].paid=o.paid; clearAutoPaidFlag(o.customers[0]); }
     await DB.put(o);
     
     Logic.renderToday();
     Logic.renderHistory(true); Logic.calcHistStats();
+    await openOrderDetail(o.id);
     Utils.toast(o.paid ? "Đã đánh dấu đã thu" : "Đã bỏ đánh dấu");
 };
 
@@ -1175,10 +1687,22 @@ $('btn-submit').onclick = async () => {
         orderToSave = State.orders.find(o => o.id === State.editId);
         if(!orderToSave) return Utils.toast('Không tìm thấy đơn cần sửa');
         oldReceiptKeys = orderReceiptKeys(orderToSave);
-        const previousCustomers=customerList(orderToSave); customers.forEach((c,i)=>{if(previousCustomers[i])c.tip=Number(previousCustomers[i].tip)||0;});
+        const previousCustomers=customerList(orderToSave);
+        const usedCodes = getActiveUnpaidCodes(State.orders, orderToSave.id);
+        customers.forEach((c,i)=>{
+            const prev = previousCustomers[i];
+            if(prev){
+                c.tip=Number(prev.tip)||0;
+                if(prev.code) c.code=prev.code;
+                if(c.paid && prev.autoPaid) c.autoPaid=prev.autoPaid;
+            }
+            if(!c.code) c.code = allocateCustomerCode(usedCodes);
+            else if(!c.paid) usedCodes.add(String(c.code).toUpperCase());
+        });
         orderToSave.customers = customers.length>1 ? customers : undefined;
         Object.assign(orderToSave, {address:els.address.value.trim(), notes:first.notes});
-        if(customers.length>1) refreshGroupTotals(orderToSave); else Object.assign(orderToSave,{amount:a,ship:s,tip:Number(first.tip)||0,paid:first.paid,debt:first.debt});
+        if(customers.length>1) refreshGroupTotals(orderToSave); else Object.assign(orderToSave,{amount:a,ship:s,tip:Number(first.tip)||0,paid:first.paid,debt:first.debt,code:first.code,autoPaid:first.paid?first.autoPaid:undefined});
+        if(!orderToSave.autoPaid) delete orderToSave.autoPaid;
         const sibling=State.orders.find(o=>o.id!==orderToSave.id&&shopKey(o.address)===shopKey(orderToSave.address)&&Math.abs((Number(orderToSave.timestamp)||0)-(Number(o.timestamp)||0))<=300000);
         if(sibling){
             const siblingCustomers=customerList(sibling).map((c,i)=>({...c,photoKey:customerPhotoKey(sibling,c,i)}));
@@ -1190,7 +1714,9 @@ $('btn-submit').onclick = async () => {
         Utils.toast('Đã cập nhật đơn!');
     } else {
         const d = new Date();
-        orderToSave = { id:d.getTime(), date:Utils.formatDate(), time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp:d.getTime(), address:els.address.value.trim(), amount:a, ship:s, tip:0, paid:first.paid, debt:first.debt, notes:first.notes, photo:'' };
+        const usedCodes = getActiveUnpaidCodes(State.orders);
+        customers.forEach(c => { c.code = allocateCustomerCode(usedCodes); });
+        orderToSave = { id:d.getTime(), date:Utils.formatDate(), time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, timestamp:d.getTime(), address:els.address.value.trim(), amount:a, ship:s, tip:0, paid:first.paid, debt:first.debt, notes:first.notes, code:first.code, photo:'' };
         if(customers.length>1){orderToSave.customers=customers;refreshGroupTotals(orderToSave);}
         // Tự động gộp đơn cùng tên quán được tạo trong vòng 5 phút.
         const recent = State.orders.find(o => shopKey(o.address)===shopKey(orderToSave.address) && Math.abs(d.getTime()-(Number(o.timestamp)||0))<=300000);
@@ -1263,15 +1789,19 @@ $('inp-date').addEventListener('change', () => Logic.renderHistory(true));
 $('btn-all-date').onclick = () => { $('inp-date').value=''; Logic.renderHistory(true); };
 
 function updateHistoryFilterButtons() {
-    $('filter-debt').className = State.filterDebt ? "py-2.5 rounded-xl border-2 border-red-500 bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-300 text-xs font-bold flex items-center justify-center gap-1 transition-all" : "py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all";
-    $('filter-unpaid').className = State.filterUnpaid ? "py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1 transition-all" : "py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all";
+    $('filter-debt').className = State.filterDebt ? "py-2.5 px-1 rounded-xl border-2 border-red-500 bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all" : "py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all";
+    $('filter-unpaid').className = State.filterUnpaid ? "py-2.5 px-1 rounded-xl border-2 border-emerald-500 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all" : "py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all";
+    $('filter-review').className = State.filterReview ? "py-2.5 px-1 rounded-xl border-2 border-sky-500 bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all" : "py-2.5 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all";
 }
 
-['debt','unpaid'].forEach(f => {
+['debt','unpaid','review'].forEach(f => {
     $(`filter-${f}`).onclick = () => {
-        State[`filter${f==='debt'?'Debt':'Unpaid'}`] = !State[`filter${f==='debt'?'Debt':'Unpaid'}`];
-        if (f === 'debt') State.filterUnpaid = false;
-        else State.filterDebt = false;
+        const key = f === 'debt' ? 'filterDebt' : (f === 'unpaid' ? 'filterUnpaid' : 'filterReview');
+        const next = !State[key];
+        State.filterDebt = false;
+        State.filterUnpaid = false;
+        State.filterReview = false;
+        State[key] = next;
         updateHistoryFilterButtons();
         Logic.renderHistory(true);
     };
@@ -1465,13 +1995,13 @@ $('btn-clear').onclick = async ()=>{
 
 // Backup/restore toàn diện: đơn, ảnh base64 cũ, nhóm khách, tài khoản ngân hàng và cài đặt.
 $('btn-backup-json').onclick=async()=>{
-    const payload={format:'ShipperProBackup',version:1,createdAt:new Date().toISOString(),orders:await DB.getAll(),receipts:await DB.getAllReceipts(),customers:await DB.getAllCustomers(),bankInfo:JSON.parse(localStorage.getItem('bankInfo')||'{}'),theme:localStorage.getItem('anhdq_theme')||'light',settings:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('shipper_')||k.startsWith('anhdq_')||k==='bankInfo').map(k=>[k,localStorage.getItem(k)]))};
+    const payload={format:'ShipperProBackup',version:1,createdAt:new Date().toISOString(),orders:await DB.getAll(),receipts:await DB.getAllReceipts(),customers:await DB.getAllCustomers(),bankInfo:JSON.parse(localStorage.getItem('bankInfo')||'{}'),theme:localStorage.getItem('anhdq_theme')||'light',settings:Object.fromEntries(Object.keys(localStorage).filter(k=>(k.startsWith('shipper_')&&!k.startsWith('shipper_autopay'))||k.startsWith('anhdq_')||k==='bankInfo').map(k=>[k,localStorage.getItem(k)]))};
     const json=JSON.stringify(payload);const fileName=`ShipperPro_Backup_${Utils.formatDate()}.json`;
     if(window.Capacitor&&window.Capacitor.isNativePlatform?.()){try{const fs=await import('https://esm.sh/@capacitor/filesystem@6?bundle');const sh=await import('https://esm.sh/@capacitor/share@6?bundle');const saved=await fs.Filesystem.writeFile({path:fileName,data:json,directory:'CACHE',encoding:'utf8'});await sh.Share.share({title:'Sao lưu Shipper Pro',url:saved.uri,dialogTitle:'Lưu bản sao lưu'});}catch(err){console.error(err);Utils.toast('Không thể chia sẻ backup JSON');return;}}
     else{const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;a.click();URL.revokeObjectURL(url);}
     localStorage.setItem('shipper_last_backup',Date.now());Utils.toast('Đã tạo bản sao lưu JSON');
 };
-$('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);await refreshWarnCache();State.orders=await DB.getAll();if(data.settings&&typeof data.settings==='object')for(const [k,v] of Object.entries(data.settings))if(typeof v==='string')localStorage.setItem(k,v);if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
+$('inp-restore-json').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='ShipperProBackup'||!Array.isArray(data.orders))throw new Error('File backup không hợp lệ');if(!confirm(`Khôi phục ${data.orders.length} đơn? Dữ liệu hiện tại sẽ được thay thế.`))return;await DB.clear();await DB.clearReceipts();for(const o of data.orders)await DB.put(o);for(const r of (data.receipts||[]))await DB.putReceipt(r.id,r.data);await DB.clearCustomers();for(const c of (data.customers||[]))await DB.putCustomer(c);await refreshWarnCache();State.orders=await DB.getAll();if(data.settings&&typeof data.settings==='object')for(const [k,v] of Object.entries(data.settings))if(typeof v==='string'&&!k.startsWith('shipper_autopay'))localStorage.setItem(k,v);if(data.bankInfo)localStorage.setItem('bankInfo',JSON.stringify(data.bankInfo));if(data.theme){localStorage.setItem('anhdq_theme',data.theme);document.documentElement.classList.toggle('dark',data.theme==='dark');$('dark-mode-icon').className=data.theme==='dark'?'fa-solid fa-sun text-amber-400':'fa-solid fa-moon text-slate-600';}sortOrders();await ensureUniqueUnpaidCodes();Logic.renderToday();Logic.renderHistory(true);Logic.calcHistStats();Utils.toast('Khôi phục dữ liệu thành công');}catch(err){Utils.toast('Không thể khôi phục: '+err.message);}finally{e.target.value='';}};
 $('inp-import-shops').onchange = async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1521,10 +2051,35 @@ $('btn-md-remind').onclick = () => {
     location.href = `sms:${window.currentPhone}?body=${encodeURIComponent(body)}`;
 };
 
-$('btn-md-qr').onclick = () => {
+$('btn-md-qr').onclick = async () => {
     const bank = JSON.parse(localStorage.getItem("bankInfo") || "{}");
     if (!bank.b || !bank.s) return Utils.toast("Chưa cài STK");
-    const o=State.orders.find(x=>x.id===State.currentDetailId); const transferInfo=`SHIP ${window.currentPhone||''} ${window.currentAddr||''}`.replace(/\s+/g,' ').trim().slice(0,50); $('qr-img').src = `https://img.vietqr.io/image/${encodeURIComponent(bank.b)}-${encodeURIComponent(bank.s)}-compact2.png?amount=${window.currentAmt}&addInfo=${encodeURIComponent(transferInfo)}&accountName=${encodeURIComponent(bank.o||'')}`;
+    const o = State.orders.find(x => x.id === State.currentDetailId);
+    if (!o) return;
+    const isGroup = Array.isArray(o.customers) && o.customers.length > 1;
+    const target = isGroup ? window.currentCustomerRef : o;
+    if (!target) return Utils.toast("Chạm vào một khách trước");
+    if (!target.code) {
+        const usedCodes = getActiveUnpaidCodes(State.orders);
+        target.code = allocateCustomerCode(usedCodes);
+        await DB.put(o);
+        if (!isGroup) {
+            $('md-code').textContent = target.code;
+            $('md-code-row').classList.remove('hidden');
+        } else {
+            const idx = o.customers.indexOf(target);
+            const card = $('md-customers').querySelector(`[data-customer-index="${idx}"]`);
+            if (card && !card.querySelector('.customer-code-badge')) {
+                const badge = document.createElement('span');
+                badge.className = 'customer-code-badge shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-black';
+                badge.textContent = target.code;
+                const head = card.querySelector('.customer-head');
+                if (head && head.parentNode) head.parentNode.appendChild(badge);
+            }
+        }
+    }
+    const transferInfo = buildBankAddInfo(target.code, window.currentPhone || '');
+    $('qr-img').src = `https://img.vietqr.io/image/${encodeURIComponent(bank.b)}-${encodeURIComponent(bank.s)}-compact2.png?amount=${window.currentAmt}&addInfo=${encodeURIComponent(transferInfo)}&accountName=${encodeURIComponent(bank.o||'')}`;
     $('modal-qr').classList.remove('opacity-0', 'pointer-events-none');
 };
 
@@ -1593,13 +2148,571 @@ window.addEventListener('load', async () => {
         State.orders = await DB.getAll(); 
         for(const o of State.orders){if(!Number.isFinite(Number(o.tip)))o.tip=0;if(o.photo&&!o.photoRef){await DB.putReceipt(o.id,o.photo);o.photoRef=true;o.photo='';await DB.put(o);}}
         sortOrders();
+        await ensureUniqueUnpaidCodes();
         Logic.calcHistStats(); 
         history.pushState(null,null,null); 
         UI.switchTab('today'); checkWeeklyBackupReminder();
+        await AutoPay.init();
     } catch(e) { 
         Utils.toast("Lỗi tải dữ liệu. Hãy refresh!"); 
     }
 });
+
+// --- 10. AUTO PAY (BANK NOTIFICATION LISTENER) ---
+const AutoPay = (() => {
+    const SETTINGS_KEY = 'shipper_autopay';
+    const SEEN_KEY = 'shipper_autopay_seen';
+    const INBOX_KEY = 'shipper_autopay_inbox';
+    const TTL_MS = 48 * 3600 * 1000;
+    const MAX_INBOX = 100;
+    let syncing = false;
+    let listenerAttached = false;
+    let candidateCache = [];
+
+    function getPlugin() {
+        const cap = window.Capacitor;
+        if (!cap?.isNativePlatform?.() || cap?.getPlatform?.() !== 'android') return null;
+        return cap.Plugins?.BankNotify || null;
+    }
+
+    function loadSettings() {
+        let parsed = null;
+        try { parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (_) {}
+        const mode = (parsed && ['off', 'suggest', 'auto'].includes(parsed.mode)) ? parsed.mode : 'off';
+        const banks = (parsed && parsed.banks && typeof parsed.banks === 'object') ? { ...parsed.banks } : {};
+        if (!banks['com.mbmobile']) {
+            banks['com.mbmobile'] = { watched: true, trusted: true, label: 'MB Bank' };
+        } else {
+            banks['com.mbmobile'] = {
+                watched: !!banks['com.mbmobile'].watched,
+                trusted: banks['com.mbmobile'].trusted === undefined ? true : !!banks['com.mbmobile'].trusted,
+                label: banks['com.mbmobile'].label || 'MB Bank'
+            };
+        }
+        return { mode, banks };
+    }
+
+    function saveSettings(cfg) {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
+    }
+
+    function loadSeenMap() {
+        let map = {};
+        try { map = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (_) { map = {}; }
+        const cutoff = Date.now() - TTL_MS;
+        const clean = {};
+        for (const [k, ts] of Object.entries(map)) {
+            if (Number(ts) >= cutoff) clean[k] = Number(ts);
+        }
+        return clean;
+    }
+
+    function saveSeenMap(map) {
+        localStorage.setItem(SEEN_KEY, JSON.stringify(map));
+    }
+
+    function loadInbox() {
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch (_) { list = []; }
+        if (!Array.isArray(list)) list = [];
+        const cutoff = Date.now() - TTL_MS;
+        return list.filter(x => x && Number(x.ts) >= cutoff).slice(0, MAX_INBOX);
+    }
+
+    function saveInbox(list) {
+        const cutoff = Date.now() - TTL_MS;
+        const clean = (Array.isArray(list) ? list : []).filter(x => x && Number(x.ts) >= cutoff).slice(0, MAX_INBOX);
+        localStorage.setItem(INBOX_KEY, JSON.stringify(clean));
+        updateInboxBadge(clean.length);
+    }
+
+    function updateInboxBadge(count) {
+        const btn = $('btn-ap-inbox');
+        const badge = $('ap-inbox-count');
+        if (!btn || !badge) return;
+        const hasPlugin = !!getPlugin();
+        badge.textContent = String(count);
+        btn.classList.toggle('hidden', !hasPlugin);
+        btn.classList.toggle('opacity-70', count === 0);
+    }
+
+    async function syncWatchedToNative(cfg) {
+        const plugin = getPlugin();
+        if (!plugin || typeof plugin.setWatchedPackages !== 'function') return;
+        const packages = Object.entries(cfg.banks)
+            .filter(([, b]) => b && b.watched)
+            .map(([pkg]) => pkg);
+        try {
+            await plugin.setWatchedPackages({ packages });
+        } catch (err) {
+            console.warn('setWatchedPackages lỗi:', err);
+        }
+    }
+
+    async function refreshStatusUI() {
+        const plugin = getPlugin();
+        const badge = $('ap-platform-badge');
+        const webNote = $('ap-web-note');
+        const apkBox = $('ap-apk-controls');
+        if (!plugin) {
+            if (badge) badge.textContent = 'Web';
+            if (webNote) webNote.classList.remove('hidden');
+            if (apkBox) apkBox.classList.add('hidden');
+            updateInboxBadge(0);
+            return;
+        }
+        if (badge) badge.textContent = 'APK';
+        if (webNote) webNote.classList.add('hidden');
+        if (apkBox) apkBox.classList.remove('hidden');
+
+        try {
+            const st = await plugin.getStatus();
+            const permText = st?.enabled ? 'Đã cấp quyền' : 'Chưa cấp quyền';
+            const svcText = st?.connected ? 'Service đang chạy' : 'Service chưa kết nối';
+            const lastStr = st?.lastConnectedAt ? ` (${new Date(st.lastConnectedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` : '';
+            const line = $('ap-status-line');
+            if (line) {
+                line.textContent = `${permText} · ${svcText}${lastStr}`;
+                line.className = st?.enabled && st?.connected
+                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                    : 'text-amber-600 dark:text-amber-400 font-semibold';
+            }
+        } catch (err) {
+            const line = $('ap-status-line');
+            if (line) line.textContent = 'Không kiểm tra được trạng thái quyền thông báo';
+        }
+        await refreshCandidatesUI();
+    }
+
+    async function refreshCandidatesUI() {
+        const plugin = getPlugin();
+        const cfg = loadSettings();
+        if (plugin && typeof plugin.getCandidatePackages === 'function') {
+            try {
+                const res = await plugin.getCandidatePackages();
+                candidateCache = Array.isArray(res?.packages) ? res.packages : [];
+                let changed = false;
+                for (const item of candidateCache) {
+                    if (!item?.pkg) continue;
+                    if (!cfg.banks[item.pkg]) {
+                        const known = KNOWN_BANK_PACKAGES[item.pkg];
+                        cfg.banks[item.pkg] = {
+                            watched: item.pkg === 'com.mbmobile',
+                            trusted: !!(known && known.defaultTrusted),
+                            label: item.label || bpBankName(item.pkg)
+                        };
+                        changed = true;
+                    } else if (item.label && item.label !== item.pkg && cfg.banks[item.pkg].label !== item.label) {
+                        cfg.banks[item.pkg].label = item.label;
+                        changed = true;
+                    }
+                }
+                if (changed) saveSettings(cfg);
+            } catch (_) {}
+        }
+        renderSettingsUI();
+    }
+
+    function renderSettingsUI() {
+        const cfg = loadSettings();
+        document.querySelectorAll('.ap-mode-btn').forEach(btn => {
+            const active = btn.dataset.apMode === cfg.mode;
+            btn.className = active
+                ? 'ap-mode-btn py-2 rounded-lg border-2 border-sky-500 bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-xs font-bold'
+                : 'ap-mode-btn py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold';
+        });
+
+        const listEl = $('ap-bank-list');
+        if (listEl) {
+            listEl.innerHTML = '';
+            const entries = Object.entries(cfg.banks);
+            entries.sort((a, b) => (a[0] === 'com.mbmobile' ? -1 : b[0] === 'com.mbmobile' ? 1 : a[0].localeCompare(b[0])));
+            for (const [pkg, info] of entries) {
+                const row = document.createElement('div');
+                row.className = 'rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-2 text-xs space-y-1.5';
+                const top = document.createElement('div');
+                top.className = 'flex items-center justify-between gap-2';
+                const title = document.createElement('div');
+                title.className = 'font-bold truncate';
+                title.textContent = bpBankName(pkg, info.label);
+                const pkgSpan = document.createElement('span');
+                pkgSpan.className = 'text-[10px] text-slate-400 truncate';
+                pkgSpan.textContent = pkg;
+                top.append(title, pkgSpan);
+
+                const toggles = document.createElement('div');
+                toggles.className = 'flex items-center justify-between gap-2';
+
+                const wLbl = document.createElement('label');
+                wLbl.className = 'flex items-center gap-1.5 cursor-pointer font-semibold';
+                const wChk = document.createElement('input');
+                wChk.type = 'checkbox';
+                wChk.checked = !!info.watched;
+                wChk.className = 'w-4 h-4 accent-sky-600';
+                wChk.onchange = async () => {
+                    const next = loadSettings();
+                    if (next.banks[pkg]) next.banks[pkg].watched = wChk.checked;
+                    saveSettings(next);
+                    await syncWatchedToNative(next);
+                };
+                wLbl.append(wChk, document.createTextNode('Theo dõi'));
+
+                const tLbl = document.createElement('label');
+                tLbl.className = 'flex items-center gap-1.5 cursor-pointer font-semibold';
+                const tChk = document.createElement('input');
+                tChk.type = 'checkbox';
+                tChk.checked = !!info.trusted;
+                tChk.className = 'w-4 h-4 accent-emerald-600';
+                tChk.onchange = () => {
+                    const next = loadSettings();
+                    if (next.banks[pkg]) next.banks[pkg].trusted = tChk.checked;
+                    saveSettings(next);
+                };
+                tLbl.append(tChk, document.createTextNode('Tin cậy tự tick'));
+
+                toggles.append(wLbl, tLbl);
+                row.append(top, toggles);
+                listEl.appendChild(row);
+            }
+        }
+
+        const addSel = $('ap-add-bank-select');
+        if (addSel) {
+            addSel.innerHTML = '';
+            for (const [pkg, meta] of Object.entries(KNOWN_BANK_PACKAGES)) {
+                if (cfg.banks[pkg]) continue;
+                const op = document.createElement('option');
+                op.value = pkg;
+                op.textContent = `${meta.label} (${pkg})`;
+                addSel.appendChild(op);
+            }
+            addSel.disabled = addSel.options.length === 0;
+            if (addSel.disabled) {
+                const op = document.createElement('option');
+                op.textContent = 'Đã thêm đủ ngân hàng mẫu';
+                addSel.appendChild(op);
+            }
+        }
+    }
+
+    async function applyAutoPaid(orderId, customerIndex, meta) {
+        const order = State.orders.find(x => x.id === orderId);
+        if (!order) return false;
+        const isGroup = Array.isArray(order.customers) && order.customers.length > 0;
+        const target = isGroup ? order.customers[Math.max(0, customerIndex)] : order;
+        if (!target || target.paid) return false;
+
+        const prevPaid = !!target.paid;
+        const prevAuto = target.autoPaid ? { ...target.autoPaid } : null;
+
+        target.paid = true;
+        target.autoPaid = {
+            at: meta.at || Date.now(),
+            bank: meta.bank || 'Ngân hàng',
+            amountVnd: meta.amountVnd || 0,
+            txTime: meta.txTime || '',
+            via: meta.via || 'code',
+            eventId: meta.eventId || '',
+            reviewed: !!meta.reviewed
+        };
+        if (isGroup) refreshGroupTotals(order);
+        await DB.put(order);
+        Logic.renderToday();
+        Logic.renderHistory(true);
+        Logic.calcHistStats();
+        if (State.currentDetailId === order.id) {
+            await openOrderDetail(order.id);
+        }
+
+        showUndoToast(
+            '⚡',
+            `Tự tick ${order.address} (${bpFormatK(meta.amountVnd)})`,
+            async () => {
+                target.paid = prevPaid;
+                if (prevAuto) target.autoPaid = prevAuto; else delete target.autoPaid;
+                if (isGroup) refreshGroupTotals(order);
+                await DB.put(order);
+                Logic.renderToday();
+                Logic.renderHistory(true);
+                Logic.calcHistStats();
+                if (State.currentDetailId === order.id) await openOrderDetail(order.id);
+            }
+        );
+        return true;
+    }
+
+    function enqueueInboxItem(ev, parsed, res, cfg) {
+        const bankLabel = bpBankName(ev.pkg, cfg.banks[ev.pkg]?.label);
+        const inbox = loadInbox();
+        if (inbox.some(x => x.id === ev.id)) return;
+        inbox.unshift({
+            id: ev.id || (Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+            ts: Number(ev.ts) || Date.now(),
+            txTime: parsed.txTime || '',
+            bank: bankLabel,
+            pkg: ev.pkg || '',
+            amountVnd: parsed.amountVnd,
+            contentShort: String(parsed.content || '').slice(0, 80),
+            status: res.status,
+            via: res.via,
+            reason: res.reason || '',
+            diffText: res.diffText || '',
+            candidates: (res.candidates || []).slice(0, 6).map(c => ({
+                orderId: c.orderId,
+                customerIndex: c.customerIndex,
+                customerLabel: c.customerLabel || '',
+                address: c.address || '',
+                code: c.code || '',
+                totalVnd: c.totalVnd,
+                diffText: c.diffText || ''
+            }))
+        });
+        saveInbox(inbox);
+    }
+
+    function renderInboxModal() {
+        const list = loadInbox();
+        const box = $('ap-inbox-list');
+        if (!box) return;
+        box.innerHTML = '';
+        if (!list.length) {
+            const empty = document.createElement('div');
+            empty.className = 'py-8 text-center text-xs text-slate-400';
+            empty.textContent = 'Không có giao dịch nào đang chờ xử lý.';
+            box.appendChild(empty);
+            return;
+        }
+        for (const item of list) {
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-3 text-xs space-y-2';
+
+            const top = document.createElement('div');
+            top.className = 'flex items-center justify-between gap-2';
+            const amtEl = document.createElement('strong');
+            amtEl.className = 'text-sm font-black text-sky-600 dark:text-sky-400';
+            amtEl.textContent = `+${bpFormatK(item.amountVnd)} · ${item.bank}`;
+            const timeEl = document.createElement('span');
+            timeEl.className = 'text-[11px] text-slate-400 shrink-0';
+            timeEl.textContent = item.txTime || new Date(item.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            top.append(amtEl, timeEl);
+            card.appendChild(top);
+
+            if (item.contentShort) {
+                const ndEl = document.createElement('div');
+                ndEl.className = 'rounded-lg bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 break-words';
+                ndEl.textContent = `ND: ${item.contentShort}`;
+                card.appendChild(ndEl);
+            }
+            if (item.diffText) {
+                const diffEl = document.createElement('div');
+                diffEl.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
+                diffEl.textContent = `Lệch tiền: ${item.diffText}`;
+                card.appendChild(diffEl);
+            }
+
+            if (Array.isArray(item.candidates) && item.candidates.length) {
+                const candWrap = document.createElement('div');
+                candWrap.className = 'space-y-1';
+                for (const cand of item.candidates) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full text-left px-2.5 py-2 rounded-lg bg-sky-600 text-white font-bold flex items-center justify-between gap-2 active:scale-95 transition-transform';
+                    const left = document.createElement('span');
+                    left.className = 'truncate';
+                    left.textContent = `${cand.address}${cand.customerLabel ? ' (' + cand.customerLabel + ')' : ''}${cand.code ? ' · ' + cand.code : ''}`;
+                    const right = document.createElement('span');
+                    right.className = 'shrink-0 text-[11px]';
+                    right.textContent = cand.diffText || bpFormatK(cand.totalVnd);
+                    btn.append(left, right);
+                    btn.onclick = async () => {
+                        const ok = await applyAutoPaid(cand.orderId, cand.customerIndex, {
+                            at: Date.now(),
+                            bank: item.bank,
+                            amountVnd: item.amountVnd,
+                            txTime: item.txTime,
+                            via: 'manual',
+                            eventId: item.id,
+                            reviewed: true
+                        });
+                        if (!ok) {
+                            Utils.toast('Đơn này đã thu hoặc không còn tồn tại');
+                        }
+                        saveInbox(loadInbox().filter(x => x.id !== item.id));
+                        renderInboxModal();
+                    };
+                    candWrap.appendChild(btn);
+                }
+                card.appendChild(candWrap);
+            }
+
+            const dismissBtn = document.createElement('button');
+            dismissBtn.type = 'button';
+            dismissBtn.className = 'w-full py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold';
+            dismissBtn.textContent = 'Bỏ qua';
+            dismissBtn.onclick = () => {
+                saveInbox(loadInbox().filter(x => x.id !== item.id));
+                renderInboxModal();
+            };
+            card.appendChild(dismissBtn);
+
+            box.appendChild(card);
+        }
+    }
+
+    async function processEvents(events) {
+        if (!Array.isArray(events) || !events.length) return [];
+        const cfg = loadSettings();
+        const seen = loadSeenMap();
+        const ackIds = [];
+
+        for (const ev of events) {
+            if (!ev || !ev.id) continue;
+            ackIds.push(ev.id);
+            if (cfg.mode === 'off') continue;
+
+            const bankConf = cfg.banks[ev.pkg];
+            if (!bankConf || !bankConf.watched) continue;
+
+            const parsed = parseBankNotification(ev.text, ev.pkg);
+            if (!parsed || parsed.direction !== 'in') continue;
+
+            const bankLabel = bpBankName(ev.pkg, bankConf.label);
+            parsed.bank = bankLabel;
+            const dedupeKey = buildBankDedupeKey(bankLabel, parsed.amountVnd, parsed.txTime, ev.ts);
+            if (seen[dedupeKey]) continue;
+            seen[dedupeKey] = Date.now();
+
+            const matchRes = matchBankTransfer(parsed, State.orders, Number(ev.ts) || Date.now());
+            const canAutoTick = cfg.mode === 'auto' && !!bankConf.trusted && matchRes.status === 'certain' && matchRes.match;
+
+            if (canAutoTick) {
+                const applied = await applyAutoPaid(matchRes.match.orderId, matchRes.match.customerIndex, {
+                    at: Date.now(),
+                    bank: bankLabel,
+                    amountVnd: parsed.amountVnd,
+                    txTime: parsed.txTime,
+                    via: matchRes.via,
+                    eventId: ev.id,
+                    reviewed: false
+                });
+                if (!applied) {
+                    enqueueInboxItem(ev, parsed, { ...matchRes, status: 'unmatched', candidates: [] }, cfg);
+                }
+            } else {
+                enqueueInboxItem(ev, parsed, matchRes, cfg);
+            }
+        }
+
+        saveSeenMap(seen);
+        return ackIds;
+    }
+
+    async function syncPending() {
+        const plugin = getPlugin();
+        if (!plugin || syncing) return;
+        syncing = true;
+        try {
+            const res = await plugin.getPendingEvents();
+            const events = Array.isArray(res?.events) ? res.events : [];
+            if (events.length) {
+                const ackIds = await processEvents(events);
+                if (ackIds.length && typeof plugin.ackEvents === 'function') {
+                    await plugin.ackEvents({ ids: ackIds });
+                }
+            }
+        } catch (err) {
+            console.warn('syncPending lỗi:', err);
+        } finally {
+            syncing = false;
+            updateInboxBadge(loadInbox().length);
+        }
+    }
+
+    function bindEvents() {
+        document.querySelectorAll('.ap-mode-btn').forEach(btn => {
+            btn.onclick = async () => {
+                const cfg = loadSettings();
+                cfg.mode = btn.dataset.apMode;
+                saveSettings(cfg);
+                renderSettingsUI();
+                await syncWatchedToNative(cfg);
+            };
+        });
+        if ($('btn-ap-perm')) {
+            $('btn-ap-perm').onclick = async () => {
+                const plugin = getPlugin();
+                if (plugin?.openNotificationAccessSettings) await plugin.openNotificationAccessSettings();
+            };
+        }
+        if ($('btn-ap-battery')) {
+            $('btn-ap-battery').onclick = async () => {
+                const plugin = getPlugin();
+                if (plugin?.openBatterySettings) await plugin.openBatterySettings();
+            };
+        }
+        if ($('btn-ap-refresh')) {
+            $('btn-ap-refresh').onclick = async () => {
+                await refreshStatusUI();
+                await syncPending();
+                Utils.toast('Đã cập nhật trạng thái');
+            };
+        }
+        if ($('btn-ap-add-bank')) {
+            $('btn-ap-add-bank').onclick = async () => {
+                const pkg = $('ap-add-bank-select')?.value;
+                const meta = KNOWN_BANK_PACKAGES[pkg];
+                if (!meta) return;
+                const cfg = loadSettings();
+                cfg.banks[pkg] = { watched: true, trusted: !!meta.defaultTrusted, label: meta.label };
+                saveSettings(cfg);
+                renderSettingsUI();
+                await syncWatchedToNative(cfg);
+            };
+        }
+        if ($('btn-ap-inbox')) {
+            $('btn-ap-inbox').onclick = () => {
+                renderInboxModal();
+                $('modal-ap-inbox').classList.remove('opacity-0', 'pointer-events-none');
+            };
+        }
+        if ($('btn-ap-inbox-close')) {
+            $('btn-ap-inbox-close').onclick = () => $('modal-ap-inbox').classList.add('opacity-0', 'pointer-events-none');
+        }
+        if ($('modal-ap-inbox')) {
+            $('modal-ap-inbox').onclick = e => {
+                if (e.target === $('modal-ap-inbox')) $('modal-ap-inbox').classList.add('opacity-0', 'pointer-events-none');
+            };
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                refreshStatusUI();
+                syncPending();
+            }
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        const cfg = loadSettings();
+        saveSettings(cfg);
+        saveInbox(loadInbox());
+        await refreshStatusUI();
+
+        const plugin = getPlugin();
+        if (!plugin) return;
+
+        await syncWatchedToNative(cfg);
+        if (!listenerAttached && typeof plugin.addListener === 'function') {
+            listenerAttached = true;
+            plugin.addListener('bankEvent', () => {
+                syncPending();
+            });
+        }
+        await syncPending();
+    }
+
+    return { init, syncPending, refreshStatusUI };
+})();
 
 function drawSpark(canvasId, data, color) {
     const canvas = document.getElementById(canvasId);

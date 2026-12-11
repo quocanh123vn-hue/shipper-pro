@@ -39,3 +39,11 @@
 - Ô Hàng/Ship của khách thêm dùng chung bàn phím số của app (không còn bàn phím điện thoại); bấm OK tự nhảy Hàng → Ship → địa chỉ.
 - Chi tiết đơn gom: ẩn nút Gọi/SMS/Zalo/QR/Nhắc nợ; chạm vào từng khách mới hiện, dùng đúng SĐT và số tiền của khách đó.
 - Bỏ hẳn khối 'Hồ sơ khách quen' khỏi form tạo đơn (Sổ khách trong cài đặt vẫn giữ). Lịch sử dùng chung popup chi tiết nên cũng áp dụng chạm-vào-khách.
+
+## Tự tick đã thu từ thông báo ngân hàng (11/12/2026)
+
+- **Mã khách & VietQR (`code`)**: Mỗi khách/đơn có mã ngắn `SP1..SP9999` (bỏ qua mã của khách chưa thu, tái sử dụng sau khi đã thu xong). Nội dung chuyển khoản VietQR (`addInfo`) đổi thành `<mã> <SĐT chỉ gồm chữ số>` (giới hạn 50 ký tự) và hiển thị mã trong popup chi tiết.
+- **Native Android (`native/banknotify/` + `scripts/inject-native.js`)**: Bổ sung plugin Capacitor nội bộ `BankNotify` và `NotificationListenerService` chạy nền (lưu hàng đợi SharedPreferences tối đa 200 sự kiện / 48 giờ, chống trùng 120 giây, không xin `QUERY_ALL_PACKAGES` hay quyền SMS). Workflow `.github/workflows/build.yml` tự chèn plugin vào `android/` mỗi lần build và kiểm tra idempotency.
+- **Parser & Tự đối chiếu (`www/index.html`)**: Hỗ trợ mẫu thông báo MB Bank (chỉ lấy tiền vào `+`, giờ, nội dung ND; bỏ qua và không lưu số dư `SD`, người gửi `TU`, số TK) và bộ parser chung cho nhiều ngân hàng khác. Khớp theo thứ tự ưu tiên: Mã `SP` → SĐT → Số tiền (duy nhất trong 24h).
+- **Giao diện & Hộp thư gợi ý**: Cài đặt bật/tắt (Tắt / Chỉ gợi ý / Tự tick), chọn app ngân hàng theo dõi & tin cậy, nút **Tiền vào chưa khớp**, tô màu xanh dương + biểu tượng `⚡` và bộ lọc **Chờ đối chiếu** cho các đơn tự tick chưa đối chiếu. Chỉ hoạt động trong APK Android; trên trình duyệt ẩn tính năng và hiện ghi chú.
+- **Backup/Restore**: Giữ `code` và `autoPaid` theo dữ liệu đơn; không đưa cấu hình `shipper_autopay*` vào file sao lưu.

@@ -1,0 +1,170 @@
+package com.shipper.pro;
+
+import android.app.Notification;
+import android.os.Bundle;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+
+import org.json.JSONObject;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+public class BankNotifyListenerService extends NotificationListenerService {
+    public interface EventCallback {
+        void onBankEvent(JSONObject event);
+    }
+
+    private static volatile boolean sConnected = false;
+    private static volatile long sLastConnectedAt = 0L;
+    private static volatile EventCallback sCallback = null;
+
+    private static final Pattern MONEY_PATTERN = Pattern.compile(
+        "\\d[\\d.,]*\\s?(?:VND|VNĐ|đ|₫)",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern PLUS_MONEY_PATTERN = Pattern.compile(
+        "\\+\\s?\\d[\\d.,]*\\s?(?:VND|VNĐ|đ|₫)",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern MINUS_MONEY_PATTERN = Pattern.compile(
+        "(?:^|[\\s:|])-\\s?\\d[\\d.,]*\\s?(?:VND|VNĐ|đ|₫)",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern IN_KEYWORDS = Pattern.compile("\\b(tang|ghi\\s*co|nhan|cong)\\b");
+    private static final Pattern OUT_KEYWORDS = Pattern.compile("\\b(giam|ghi\\s*no|tru|rut\\s*tien)\\b");
+
+    public static void setEventCallback(EventCallback cb) {
+        sCallback = cb;
+    }
+
+    public static boolean isServiceConnected() {
+        return sConnected;
+    }
+
+    public static long getLastConnectedAt() {
+        return sLastConnectedAt;
+    }
+
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        long now = System.currentTimeMillis();
+        sConnected = true;
+        sLastConnectedAt = now;
+        BankNotifyStore.setConnected(this, true, now);
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        super.onListenerDisconnected();
+        sConnected = false;
+        BankNotifyStore.setConnected(this, false, 0L);
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        if (sbn == null) return;
+        String pkg = sbn.getPackageName();
+        if (pkg == null || pkg.isEmpty() || pkg.equals(getPackageName())) {
+            return;
+        }
+        Notification notification = sbn.getNotification();
+        if (notification == null) return;
+
+        String fullText = extractFullText(notification);
+        if (fullText.isEmpty() || !MONEY_PATTERN.matcher(fullText).find()) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        Set<String> watched = BankNotifyStore.getWatchedPackages(this);
+        if (watched.contains(pkg)) {
+            JSONObject ev = BankNotifyStore.enqueueEvent(this, pkg, fullText, now);
+            EventCallback cb = sCallback;
+            if (ev != null && cb != null) {
+                try {
+                    cb.onBankEvent(ev);
+                } catch (Exception ignored) {}
+            }
+        } else if (looksLikeIncomingMoney(fullText)) {
+            BankNotifyStore.recordCandidatePackage(this, pkg, now);
+        }
+    }
+
+    private static String extractFullText(Notification notification) {
+        Bundle extras = notification.extras;
+        List<String> parts = new ArrayList<>();
+        if (extras != null) {
+            String title = charSeqToString(extras.getCharSequence(Notification.EXTRA_TITLE));
+            String subText = charSeqToString(extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
+            String text = charSeqToString(extras.getCharSequence(Notification.EXTRA_TEXT));
+            String bigText = charSeqToString(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+
+            addUnique(parts, title);
+            addUnique(parts, subText);
+            if (!bigText.isEmpty()) {
+                addUnique(parts, bigText);
+                if (!text.isEmpty() && !bigText.contains(text)) {
+                    addUnique(parts, text);
+                }
+            } else {
+                addUnique(parts, text);
+            }
+
+            CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            if (lines != null) {
+                String joinedSoFar = String.join("\n", parts);
+                for (CharSequence line : lines) {
+                    String s = charSeqToString(line);
+                    if (!s.isEmpty() && !joinedSoFar.contains(s)) {
+                        addUnique(parts, s);
+                    }
+                }
+            }
+        }
+        if (parts.isEmpty() && notification.tickerText != null) {
+            addUnique(parts, notification.tickerText.toString());
+        }
+        return String.join("\n", parts).trim();
+    }
+
+    private static String charSeqToString(CharSequence cs) {
+        return cs == null ? "" : cs.toString().trim();
+    }
+
+    private static void addUnique(List<String> parts, String value) {
+        if (value == null || value.isEmpty()) return;
+        for (String existing : parts) {
+            if (existing.equals(value)) return;
+        }
+        parts.add(value);
+    }
+
+    private static boolean looksLikeIncomingMoney(String text) {
+        if (PLUS_MONEY_PATTERN.matcher(text).find()) {
+            return true;
+        }
+        if (MINUS_MONEY_PATTERN.matcher(text).find()) {
+            return false;
+        }
+        String folded = foldVi(text);
+        if (OUT_KEYWORDS.matcher(folded).find() && !IN_KEYWORDS.matcher(folded).find()) {
+            return false;
+        }
+        return IN_KEYWORDS.matcher(folded).find();
+    }
+
+    private static String foldVi(String input) {
+        String nfd = Normalizer.normalize(input == null ? "" : input, Normalizer.Form.NFD);
+        return nfd
+            .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+            .replace('đ', 'd')
+            .replace('Đ', 'D')
+            .toLowerCase(Locale.ROOT);
+    }
+}
