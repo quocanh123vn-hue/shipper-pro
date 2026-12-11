@@ -343,6 +343,7 @@
                 <button id="btn-md-remind" class="py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm"><i class="fa-solid fa-bell"></i> Nhắc nợ</button>
                 <button id="btn-md-zalo" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-sm">ZALO</button>
             </div>
+            <button type="button" id="btn-md-copy-bank" class="mt-2 w-full py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"><i class="fa-regular fa-copy"></i> Copy STK + Nội dung CK</button>
             </div>
             <div id="md-img-box" class="hidden mt-3 border-t border-slate-50 dark:border-slate-700 pt-3">
                 <span class="text-slate-400 text-xs mb-1 block">Ảnh hóa đơn:</span>
@@ -355,7 +356,12 @@
 <div id="modal-qr" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
     <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 flex flex-col items-center w-full max-w-sm border border-slate-200 dark:border-slate-700">
         <div class="w-full flex justify-between items-center mb-2 border-b dark:border-slate-700 pb-2"><h4 class="font-bold">Mã QR Thanh Toán</h4><button id="btn-qr-close" class="w-7 h-7 bg-slate-100 dark:bg-slate-700 rounded-full flex justify-center items-center"><i class="fa-solid fa-xmark"></i></button></div>
-        <div class="bg-white p-3 rounded-xl w-full flex justify-center"><img id="qr-img" class="w-full max-w-[280px] aspect-square object-contain"></div><button id="btn-qr-share" class="mt-3 w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"><i class="fa-solid fa-share-nodes"></i> Chia sẻ ảnh QR</button>
+        <div class="bg-white p-3 rounded-xl w-full flex justify-center"><img id="qr-img" class="w-full max-w-[280px] aspect-square object-contain"></div>
+        <p id="qr-info-text" class="mt-2 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 text-center break-all"></p>
+        <div class="mt-3 w-full grid grid-cols-2 gap-2">
+            <button type="button" id="btn-qr-copy" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-100 font-bold text-sm"><i class="fa-regular fa-copy"></i> Copy STK</button>
+            <button id="btn-qr-share" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"><i class="fa-solid fa-share-nodes"></i> Chia sẻ QR</button>
+        </div>
     </div>
 </div>
 <div id="modal-customer-book" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 opacity-0 pointer-events-none transition-all"><div class="bg-white dark:bg-slate-800 w-full max-w-md max-h-[85vh] overflow-hidden rounded-2xl p-4 border border-slate-200 dark:border-slate-700"><div class="flex justify-between items-center mb-3"><h3 class="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo</h3><button id="btn-customer-book-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div><div class="space-y-2 mb-3 pb-3 border-b border-slate-100 dark:border-slate-700"><div class="flex gap-2"><input id="warn-phone-input" type="tel" inputmode="numeric" placeholder="Nhập SĐT cảnh báo..." class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-red-500"><button id="btn-add-warn-phone" type="button" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-bold shrink-0">+ Thêm SĐT</button></div><input id="warn-note-input" type="text" placeholder="Lý do / ghi chú (vd: Bom hàng, Nợ dai...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-red-500"></div><input id="customer-book-search" placeholder="Tìm SĐT / lý do cảnh báo..." class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm mb-2"><div id="customer-book-list" class="overflow-y-auto max-h-[50vh] space-y-2"></div></div></div>
@@ -522,6 +528,7 @@ const State = {
     undoAction: null,
     undoToast: null,
     currentDetailId: null,
+    qrTarget: null,
     warnMap: new Map()
 };
 
@@ -2036,12 +2043,103 @@ $('btn-md-zalo').onclick = () => {
     openZalo(window.currentPhone);
 };
 
-$('btn-md-sms').onclick = () => {
+async function copyTextToClipboard(text) {
+    const val = String(text || '');
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(val);
+            return true;
+        } catch (_) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+    return ok;
+}
+
+function buildPaymentText(bank, amtVnd, transferInfo) {
+    return [
+        bank?.b || '',
+        bank?.s || '',
+        bank?.o || '',
+        `${Utils.formatMoney(amtVnd)}đ`,
+        transferInfo ? `ND: ${transferInfo}` : ''
+    ].filter(Boolean).join('\n');
+}
+
+async function ensureCurrentTargetCode() {
+    const o = State.orders.find(x => x.id === State.currentDetailId);
+    if (!o) return null;
+    const isGroup = Array.isArray(o.customers) && o.customers.length > 1;
+    const target = isGroup ? window.currentCustomerRef : o;
+    if (!target) return null;
+    const customerIndex = isGroup ? o.customers.indexOf(target) : -1;
+    if (!target.code) {
+        const usedCodes = getActiveUnpaidCodes(State.orders);
+        target.code = allocateCustomerCode(usedCodes);
+        await DB.put(o);
+        if (!isGroup) {
+            $('md-code').textContent = target.code;
+            $('md-code-row').classList.remove('hidden');
+        } else if (customerIndex >= 0) {
+            const card = $('md-customers').querySelector(`[data-customer-index="${customerIndex}"]`);
+            if (card && !card.querySelector('.customer-code-badge')) {
+                const badge = document.createElement('span');
+                badge.className = 'customer-code-badge shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-black';
+                badge.textContent = target.code;
+                const head = card.querySelector('.customer-head');
+                if (head && head.parentNode) head.parentNode.appendChild(badge);
+            }
+        }
+    }
+    return { order: o, target, isGroup, customerIndex, code: target.code };
+}
+
+function closeQrModal() {
+    $('modal-qr').classList.add('opacity-0', 'pointer-events-none');
+    State.qrTarget = null;
+}
+
+function showPaidSuccessToast(message) {
+    const t = document.createElement('div');
+    t.className = 'bg-emerald-600 text-white text-sm font-black px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transition-all duration-300 transform -translate-y-4 opacity-0';
+    const icon = document.createElement('span');
+    icon.textContent = '✅';
+    const text = document.createElement('span');
+    text.textContent = String(message || 'Đã nhận tiền!');
+    t.append(icon, text);
+    $('toast-container').appendChild(t);
+    requestAnimationFrame(() => t.classList.remove('-translate-y-4', 'opacity-0'));
+    setTimeout(() => { t.classList.add('-translate-y-4', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+$('btn-md-sms').onclick = async () => {
     if (!window.currentPhone) return Utils.toast("Không có SĐT");
     const bank = JSON.parse(localStorage.getItem("bankInfo") || "{}");
-    const body = `${bank.b || ""}\n${bank.s || ""}\n${bank.o || ""}\n${Utils.formatMoney(window.currentAmt)}đ`;
+    const res = await ensureCurrentTargetCode();
+    const transferInfo = res ? buildBankAddInfo(res.code, window.currentPhone || '') : '';
+    const body = buildPaymentText(bank, window.currentAmt, transferInfo);
     location.href = `sms:${window.currentPhone}?body=${encodeURIComponent(body)}`;
 };
+
+async function copyBankTransferDetails() {
+    const bank = JSON.parse(localStorage.getItem("bankInfo") || "{}");
+    if (!bank.b || !bank.s) return Utils.toast("Chưa cài STK");
+    const res = await ensureCurrentTargetCode();
+    if (!res) return Utils.toast("Chạm vào một khách trước");
+    const transferInfo = buildBankAddInfo(res.code, window.currentPhone || '');
+    const ok = await copyTextToClipboard(buildPaymentText(bank, window.currentAmt, transferInfo));
+    Utils.toast(ok ? "Đã copy STK + nội dung CK" : "Không thể copy");
+}
+$('btn-md-copy-bank').onclick = copyBankTransferDetails;
+$('btn-qr-copy').onclick = copyBankTransferDetails;
 
 $('btn-md-remind').onclick = () => {
     if (!window.currentPhone) return Utils.toast("Không có SĐT");
@@ -2054,40 +2152,20 @@ $('btn-md-remind').onclick = () => {
 $('btn-md-qr').onclick = async () => {
     const bank = JSON.parse(localStorage.getItem("bankInfo") || "{}");
     if (!bank.b || !bank.s) return Utils.toast("Chưa cài STK");
-    const o = State.orders.find(x => x.id === State.currentDetailId);
-    if (!o) return;
-    const isGroup = Array.isArray(o.customers) && o.customers.length > 1;
-    const target = isGroup ? window.currentCustomerRef : o;
-    if (!target) return Utils.toast("Chạm vào một khách trước");
-    if (!target.code) {
-        const usedCodes = getActiveUnpaidCodes(State.orders);
-        target.code = allocateCustomerCode(usedCodes);
-        await DB.put(o);
-        if (!isGroup) {
-            $('md-code').textContent = target.code;
-            $('md-code-row').classList.remove('hidden');
-        } else {
-            const idx = o.customers.indexOf(target);
-            const card = $('md-customers').querySelector(`[data-customer-index="${idx}"]`);
-            if (card && !card.querySelector('.customer-code-badge')) {
-                const badge = document.createElement('span');
-                badge.className = 'customer-code-badge shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-black';
-                badge.textContent = target.code;
-                const head = card.querySelector('.customer-head');
-                if (head && head.parentNode) head.parentNode.appendChild(badge);
-            }
-        }
-    }
-    const transferInfo = buildBankAddInfo(target.code, window.currentPhone || '');
+    const res = await ensureCurrentTargetCode();
+    if (!res) return Utils.toast("Chạm vào một khách trước");
+    const transferInfo = buildBankAddInfo(res.code, window.currentPhone || '');
+    State.qrTarget = { orderId: res.order.id, customerIndex: res.isGroup ? res.customerIndex : -1 };
+    $('qr-info-text').textContent = `ND: ${transferInfo}`;
     $('qr-img').src = `https://img.vietqr.io/image/${encodeURIComponent(bank.b)}-${encodeURIComponent(bank.s)}-compact2.png?amount=${window.currentAmt}&addInfo=${encodeURIComponent(transferInfo)}&accountName=${encodeURIComponent(bank.o||'')}`;
     $('modal-qr').classList.remove('opacity-0', 'pointer-events-none');
 };
 
-$('btn-qr-close').onclick = () => $('modal-qr').classList.add('opacity-0','pointer-events-none');
+$('btn-qr-close').onclick = closeQrModal;
 $('btn-qr-share').onclick=async()=>{try{const res=await fetch($('qr-img').src);const blob=await res.blob();const file=new File([blob],'ShipperPro_QR.png',{type:blob.type||'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Mã QR thanh toán'});else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='ShipperPro_QR.png';a.click();URL.revokeObjectURL(u);}}catch(e){Utils.toast('Không thể chia sẻ ảnh QR');}};
 $('modal-qr').onclick = (e) => {
     if (e.target !== $('modal-qr')) return;
-    $('modal-qr').classList.add('opacity-0', 'pointer-events-none');
+    closeQrModal();
 };
 
 
@@ -2422,6 +2500,16 @@ const AutoPay = (() => {
         Logic.calcHistStats();
         if (State.currentDetailId === order.id) {
             await openOrderDetail(order.id);
+        }
+
+        const qrOpen = !$('modal-qr').classList.contains('pointer-events-none');
+        const qrMatches = qrOpen && State.qrTarget && State.qrTarget.orderId === order.id && (
+            !isGroup || State.qrTarget.customerIndex === Math.max(0, customerIndex)
+        );
+        if (qrMatches) {
+            closeQrModal();
+            try { if (navigator.vibrate) navigator.vibrate([80, 60, 140]); } catch (_) {}
+            showPaidSuccessToast(`Đã nhận tiền! ${order.address} (+${bpFormatK(meta.amountVnd)})`);
         }
 
         showUndoToast(
