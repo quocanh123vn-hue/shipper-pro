@@ -2,7 +2,7 @@
   "name": "Shipper Pro - Quản Lý Đơn Hàng & Công Nợ",
   "short_name": "Shipper Pro",
   "description": "Quản lý đơn hàng và công nợ cho shipper",
-  "id": "/",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
