@@ -73,7 +73,8 @@ public class BankNotifyPlugin extends Plugin {
         Context ctx = getContext();
         if (ctx == null) return;
         boolean enabled = isNotificationAccessEnabled();
-        boolean connected = BankNotifyListenerService.isServiceConnected() || BankNotifyStore.isConnected(ctx);
+        // Only trust live in-process sConnected; stale SharedPreferences blocks rebind after process kill.
+        boolean connected = BankNotifyListenerService.isServiceConnected();
         if (enabled && !connected && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             try {
                 NotificationListenerService.requestRebind(new ComponentName(ctx, BankNotifyListenerService.class));
@@ -86,7 +87,7 @@ public class BankNotifyPlugin extends Plugin {
         maybeRequestRebind();
         Context ctx = getContext();
         boolean enabled = isNotificationAccessEnabled();
-        boolean connected = BankNotifyListenerService.isServiceConnected() || (ctx != null && BankNotifyStore.isConnected(ctx));
+        boolean connected = BankNotifyListenerService.isServiceConnected();
         long lastConnected = BankNotifyListenerService.getLastConnectedAt();
         if (lastConnected <= 0 && ctx != null) {
             lastConnected = BankNotifyStore.getLastConnectedAt(ctx);

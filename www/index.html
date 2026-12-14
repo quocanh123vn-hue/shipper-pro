@@ -2244,6 +2244,9 @@ const AutoPay = (() => {
     const TTL_MS = 48 * 3600 * 1000;
     const MAX_INBOX = 100;
     let syncing = false;
+    let resyncQueued = false;
+    let rebindCheckTimer = null;
+    let rebindRetried = false;
     let listenerAttached = false;
     let candidateCache = [];
 
@@ -2354,6 +2357,16 @@ const AutoPay = (() => {
                 line.className = st?.enabled && st?.connected
                     ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
                     : 'text-amber-600 dark:text-amber-400 font-semibold';
+            }
+            if (st?.connected) {
+                rebindRetried = false;
+            } else if (st?.enabled && !rebindRetried && !rebindCheckTimer) {
+                rebindRetried = true;
+                rebindCheckTimer = setTimeout(() => {
+                    rebindCheckTimer = null;
+                    refreshStatusUI();
+                    syncPending();
+                }, 1500);
             }
         } catch (err) {
             const line = $('ap-status-line');
@@ -2697,7 +2710,8 @@ const AutoPay = (() => {
 
     async function syncPending() {
         const plugin = getPlugin();
-        if (!plugin || syncing) return;
+        if (!plugin) return;
+        if (syncing) { resyncQueued = true; return; }
         syncing = true;
         try {
             const res = await plugin.getPendingEvents();
@@ -2713,6 +2727,10 @@ const AutoPay = (() => {
         } finally {
             syncing = false;
             updateInboxBadge(loadInbox().length);
+            if (resyncQueued) {
+                resyncQueued = false;
+                syncPending();
+            }
         }
     }
 
@@ -2773,9 +2791,15 @@ const AutoPay = (() => {
         }
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
+                rebindRetried = false;
                 refreshStatusUI();
                 syncPending();
             }
+        });
+        document.addEventListener('resume', () => {
+            rebindRetried = false;
+            refreshStatusUI();
+            syncPending();
         });
     }
 
