@@ -58,6 +58,15 @@ public class BankNotifyListenerService extends NotificationListenerService {
         sConnected = true;
         sLastConnectedAt = now;
         BankNotifyStore.setConnected(this, true, now);
+        // Recover bank notifications that arrived while the listener was unbound/asleep.
+        try {
+            StatusBarNotification[] active = getActiveNotifications();
+            if (active != null) {
+                for (StatusBarNotification sbn : active) {
+                    handleNotification(sbn);
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -69,6 +78,10 @@ public class BankNotifyListenerService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        handleNotification(sbn);
+    }
+
+    private void handleNotification(StatusBarNotification sbn) {
         if (sbn == null) return;
         String pkg = sbn.getPackageName();
         if (pkg == null || pkg.isEmpty() || pkg.equals(getPackageName())) {
@@ -77,15 +90,19 @@ public class BankNotifyListenerService extends NotificationListenerService {
         Notification notification = sbn.getNotification();
         if (notification == null) return;
 
+        long eventTs = sbn.getPostTime() > 0 ? sbn.getPostTime() : System.currentTimeMillis();
         String fullText = extractFullText(notification);
+        Set<String> watched = BankNotifyStore.getWatchedPackages(this);
         if (fullText.isEmpty() || !MONEY_PATTERN.matcher(fullText).find()) {
+            if (watched.contains(pkg)) {
+                BankNotifyStore.recordNotifDiag(this, pkg, "no_money", eventTs);
+            }
             return;
         }
 
-        long now = System.currentTimeMillis();
-        Set<String> watched = BankNotifyStore.getWatchedPackages(this);
         if (watched.contains(pkg)) {
-            JSONObject ev = BankNotifyStore.enqueueEvent(this, pkg, fullText, now);
+            BankNotifyStore.recordNotifDiag(this, pkg, "watched", eventTs);
+            JSONObject ev = BankNotifyStore.enqueueEvent(this, pkg, fullText, eventTs);
             EventCallback cb = sCallback;
             if (ev != null && cb != null) {
                 try {
@@ -93,7 +110,8 @@ public class BankNotifyListenerService extends NotificationListenerService {
                 } catch (Exception ignored) {}
             }
         } else if (looksLikeIncomingMoney(fullText)) {
-            BankNotifyStore.recordCandidatePackage(this, pkg, now);
+            BankNotifyStore.recordNotifDiag(this, pkg, "candidate", eventTs);
+            BankNotifyStore.recordCandidatePackage(this, pkg, eventTs);
         }
     }
 

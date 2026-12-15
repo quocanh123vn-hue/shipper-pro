@@ -2351,9 +2351,10 @@ const AutoPay = (() => {
             const permText = st?.enabled ? 'Đã cấp quyền' : 'Chưa cấp quyền';
             const svcText = st?.connected ? 'Service đang chạy' : 'Service chưa kết nối';
             const lastStr = st?.lastConnectedAt ? ` (${new Date(st.lastConnectedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` : '';
+            const notifStr = st?.lastNotifAt ? ` · Tin gần nhất ${new Date(st.lastNotifAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : '';
             const line = $('ap-status-line');
             if (line) {
-                line.textContent = `${permText} · ${svcText}${lastStr}`;
+                line.textContent = `${permText} · ${svcText}${lastStr}${notifStr}`;
                 line.className = st?.enabled && st?.connected
                     ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
                     : 'text-amber-600 dark:text-amber-400 font-semibold';
@@ -2698,9 +2699,11 @@ const AutoPay = (() => {
                 });
                 if (!applied) {
                     enqueueInboxItem(ev, parsed, { ...matchRes, status: 'unmatched', candidates: [] }, cfg);
+                    Utils.toast(`Nhận +${bpFormatK(parsed.amountVnd)} · xem Tiền vào chưa khớp`);
                 }
             } else {
                 enqueueInboxItem(ev, parsed, matchRes, cfg);
+                Utils.toast(`Nhận +${bpFormatK(parsed.amountVnd)} · xem Tiền vào chưa khớp`);
             }
         }
 

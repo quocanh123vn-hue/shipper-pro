@@ -8,6 +8,7 @@ const SRC_DIR = path.join(ROOT, 'native', 'banknotify');
 const ANDROID_JAVA_DIR = path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'com', 'shipper', 'pro');
 const MANIFEST_PATH = path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
 const MAIN_ACTIVITY_PATH = path.join(ANDROID_JAVA_DIR, 'MainActivity.java');
+const BUILD_GRADLE_PATH = path.join(ROOT, 'android', 'app', 'build.gradle');
 
 const JAVA_FILES = [
   'BankNotifyStore.java',
@@ -112,10 +113,41 @@ function patchManifest() {
   console.log('Verified AndroidManifest.xml');
 }
 
+function patchBuildGradle() {
+  if (!process.env.CI || !fs.existsSync(BUILD_GRADLE_PATH)) return;
+  let gradle = fs.readFileSync(BUILD_GRADLE_PATH, 'utf8');
+  if (!gradle.includes('signingConfigs')) {
+    if (!/^[ \t]*buildTypes\s*\{/m.test(gradle)) {
+      throw new Error('Unexpected build.gradle format; missing buildTypes block');
+    }
+    const block = [
+      '    signingConfigs {',
+      '        debug {',
+      '            storeFile file("${System.getProperty(\'user.home\')}/.android/debug.keystore")',
+      '            storePassword "android"',
+      '            keyAlias "androiddebugkey"',
+      '            keyPassword "android"',
+      '        }',
+      '    }',
+      '    buildTypes {',
+      '        debug {',
+      '            signingConfig signingConfigs.debug',
+      '        }'
+    ].join('\n');
+    gradle = gradle.replace(/^[ \t]*buildTypes\s*\{/m, block);
+    fs.writeFileSync(BUILD_GRADLE_PATH, gradle, 'utf8');
+  }
+  if (!gradle.includes('signingConfig signingConfigs.debug')) {
+    throw new Error('Verification failed: signingConfig signingConfigs.debug missing from build.gradle');
+  }
+  console.log('Verified build.gradle debug signingConfig');
+}
+
 function main() {
   copyNativeSources();
   patchMainActivity();
   patchManifest();
+  patchBuildGradle();
   console.log('BankNotify native injection complete.');
 }
 

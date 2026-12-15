@@ -96,6 +96,9 @@ public class BankNotifyPlugin extends Plugin {
         ret.put("enabled", enabled);
         ret.put("connected", connected);
         ret.put("lastConnectedAt", lastConnected);
+        ret.put("lastNotifAt", ctx != null ? BankNotifyStore.getLastNotifAt(ctx) : 0L);
+        ret.put("lastNotifPkg", ctx != null ? BankNotifyStore.getLastNotifPkg(ctx) : "");
+        ret.put("lastNotifNote", ctx != null ? BankNotifyStore.getLastNotifNote(ctx) : "");
         call.resolve(ret);
     }
 

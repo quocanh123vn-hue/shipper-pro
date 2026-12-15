@@ -21,6 +21,9 @@ public final class BankNotifyStore {
     private static final String KEY_CANDIDATE_PACKAGES = "candidate_packages_json";
     private static final String KEY_CONNECTED = "listener_connected";
     private static final String KEY_LAST_CONNECTED_AT = "listener_last_connected_at";
+    private static final String KEY_LAST_NOTIF_AT = "last_notif_at";
+    private static final String KEY_LAST_NOTIF_PKG = "last_notif_pkg";
+    private static final String KEY_LAST_NOTIF_NOTE = "last_notif_note";
 
     private static final long MAX_AGE_MS = 48L * 3600L * 1000L;
     private static final long DEDUPE_WINDOW_MS = 120L * 1000L;
@@ -271,6 +274,34 @@ public final class BankNotifyStore {
     public static long getLastConnectedAt(Context ctx) {
         synchronized (LOCK) {
             return prefs(ctx).getLong(KEY_LAST_CONNECTED_AT, 0L);
+        }
+    }
+
+    public static void recordNotifDiag(Context ctx, String pkg, String note, long ts) {
+        synchronized (LOCK) {
+            prefs(ctx).edit()
+                .putLong(KEY_LAST_NOTIF_AT, ts)
+                .putString(KEY_LAST_NOTIF_PKG, pkg == null ? "" : pkg)
+                .putString(KEY_LAST_NOTIF_NOTE, note == null ? "" : note)
+                .apply();
+        }
+    }
+
+    public static long getLastNotifAt(Context ctx) {
+        synchronized (LOCK) {
+            return prefs(ctx).getLong(KEY_LAST_NOTIF_AT, 0L);
+        }
+    }
+
+    public static String getLastNotifPkg(Context ctx) {
+        synchronized (LOCK) {
+            return prefs(ctx).getString(KEY_LAST_NOTIF_PKG, "");
+        }
+    }
+
+    public static String getLastNotifNote(Context ctx) {
+        synchronized (LOCK) {
+            return prefs(ctx).getString(KEY_LAST_NOTIF_NOTE, "");
         }
     }
 }
